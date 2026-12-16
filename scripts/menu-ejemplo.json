@@ -1,0 +1,182 @@
+{
+  "schema": "hc-menu",
+  "version": 1,
+  "revision": 1,
+  "published_at": "2026-12-15T12:00:00-05:00",
+  "currency": "COP",
+  "items": [
+    {
+      "id": "entrenamiento",
+      "name": "Entrenamiento salud",
+      "category": "base",
+      "billing": "monthly",
+      "price": 149900,
+      "requires_coach": true
+    },
+    {
+      "id": "performance-training",
+      "name": "Entrenamiento performance",
+      "category": "base",
+      "billing": "monthly",
+      "price": 199900,
+      "requires_coach": true
+    },
+    {
+      "id": "nutricion",
+      "name": "Nutrición",
+      "category": "base",
+      "billing": "monthly",
+      "price": 179900,
+      "requires_coach": true
+    },
+    {
+      "id": "acompanamiento",
+      "name": "Acompañamiento virtual",
+      "category": "topping",
+      "billing": "monthly",
+      "price": 75000,
+      "requires_coach": true
+    },
+    {
+      "id": "antropometria",
+      "name": "Antropometría a domicilio",
+      "category": "topping",
+      "billing": "package",
+      "price": 120000,
+      "requires_coach": true
+    },
+    {
+      "id": "antropometria-punto",
+      "name": "Antropometría en punto físico",
+      "category": "topping",
+      "billing": "package",
+      "price": 90000,
+      "requires_coach": true
+    },
+    {
+      "id": "capsula-fisiologia",
+      "name": "Cápsula de fisiología",
+      "category": "topping",
+      "billing": "package",
+      "price": 30000,
+      "requires_coach": false
+    },
+    {
+      "id": "capsula-nutricion",
+      "name": "Cápsula de nutrición",
+      "category": "topping",
+      "billing": "package",
+      "price": 30000,
+      "requires_coach": false
+    },
+    {
+      "id": "capsula-mentalidad",
+      "name": "Cápsula de mentalidad",
+      "category": "topping",
+      "billing": "package",
+      "price": 30000,
+      "requires_coach": false
+    },
+    {
+      "id": "virtual-4",
+      "name": "4 sesiones virtuales",
+      "category": "topping",
+      "billing": "package",
+      "price": 200000,
+      "requires_coach": true
+    },
+    {
+      "id": "virtual-8",
+      "name": "8 sesiones virtuales",
+      "category": "topping",
+      "billing": "package",
+      "price": 350000,
+      "requires_coach": true
+    },
+    {
+      "id": "virtual-12",
+      "name": "12 sesiones virtuales",
+      "category": "topping",
+      "billing": "package",
+      "price": 500000,
+      "requires_coach": true
+    },
+    {
+      "id": "presencial-4",
+      "name": "4 sesiones presenciales",
+      "category": "topping",
+      "billing": "package",
+      "price": 300000,
+      "requires_coach": true
+    },
+    {
+      "id": "presencial-8",
+      "name": "8 sesiones presenciales",
+      "category": "topping",
+      "billing": "package",
+      "price": 550000,
+      "requires_coach": true
+    },
+    {
+      "id": "presencial-12",
+      "name": "12 sesiones presenciales",
+      "category": "topping",
+      "billing": "package",
+      "price": 800000,
+      "requires_coach": true
+    },
+    {
+      "id": "salud-preventiva",
+      "name": "Salud preventiva",
+      "category": "topping",
+      "billing": "monthly",
+      "price": 90000,
+      "requires_coach": true
+    }
+  ],
+  "tickets": [
+    {
+      "id": "bimestre5",
+      "name": "Bimestre · 5%",
+      "kind": "percent",
+      "value": 5,
+      "months": 2
+    },
+    {
+      "id": "trimestre10",
+      "name": "Trimestre · 10%",
+      "kind": "percent",
+      "value": 10,
+      "months": 3
+    },
+    {
+      "id": "semestre15",
+      "name": "Semestre · 15%",
+      "kind": "percent",
+      "value": 15,
+      "months": 6
+    },
+    {
+      "id": "valoracion-inicial",
+      "name": "Valoración inicial · $30.000",
+      "kind": "fixed",
+      "value": 30000
+    },
+    {
+      "id": "objetivo5",
+      "name": "Objetivo cumplido · 5%",
+      "kind": "percent",
+      "value": 5
+    }
+  ],
+  "coaches": [
+    {
+      "id": "1",
+      "name": "Coach de prueba A"
+    },
+    {
+      "id": "2",
+      "name": "Coach de prueba B"
+    }
+  ]
+}

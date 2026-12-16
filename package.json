@@ -1,0 +1,19 @@
+{
+  "name": "plan-maker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HealthCode · Bowl web: arma planes, envía órdenes a Gestión.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "secrets": "node scripts/secrets.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
+}

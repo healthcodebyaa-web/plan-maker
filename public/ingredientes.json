@@ -1,0 +1,323 @@
+{
+    "schemaVersion": 1,
+    "currency": "COP",
+    "locale": "es-CO",
+    "llave": "healthcodebyaa@gmail.com",
+    "brand": {
+        "name": "HEALTHCODE"
+    },
+    "ingredients": [
+        {
+            "id": "entrenamiento",
+            "type": "base",
+            "name": "Health Training",
+            "description": "Entrenamiento personalizado enfocado en tu salud.",
+            "details": [
+                "Plan de entrenamiento personalizado.",
+                "Programación y ajustes durante el mes.",
+                "Soporte vía WhatsApp con tu coach.",
+                "Llamada mensual para evaluación y ajustes del plan con tu TrainingCoach."
+            ],
+            "price": 149900,
+            "billing": "monthly",
+            "color": "#8bd7ef",
+            "icon": "dumbbell",
+            "enabled": true,
+            "ref": "entrenamiento"
+        },
+        {
+            "id": "performance-training",
+            "type": "base",
+            "name": "Performance Training",
+            "description": "Entrenamiento enfocado en tus objetivos de rendimiento.",
+            "price": 199900,
+            "billing": "monthly",
+            "color": "#32b3f2",
+            "icon": "chart",
+            "enabled": true,
+            "ref": "performance-training"
+        },
+        {
+            "id": "nutricion",
+            "type": "base",
+            "name": "Nutrición",
+            "description": "Alimentación pensada para tus objetivos.",
+            "details": [
+                "Plan de alimentación personalizado.",
+                "Guía práctica de hábitos alimentarios.",
+                "Soporte vía WhatsApp con tu coach.",
+                "Llamada mensual para evaluación y ajustes del plan con tu NutritionCoach."
+            ],
+            "price": 179900,
+            "billing": "monthly",
+            "color": "#39b9ad",
+            "icon": "leaf",
+            "enabled": true,
+            "ref": "nutricion"
+        },
+        {
+            "id": "acompanamiento",
+            "type": "topping",
+            "name": "Acompañamiento de Entrenamiento Virtual",
+            "description": "Un coach cerca de ti durante el proceso.",
+            "details": [
+                "Un encuentro virtual de seguimiento por semana.",
+                "Revisión de avances y resolución de dudas por medio de videos de feedback diario."
+            ],
+            "price": 75000,
+            "billing": "monthly",
+            "color": "#64ded4",
+            "icon": "headset",
+            "enabled": true,
+            "ref": "acompanamiento"
+        },
+        {
+            "id": "antropometria",
+            "type": "topping",
+            "name": "Antropometría",
+            "description": "Evaluación antropométrica a domicilio o en punto físico.",
+            "price": 120000,
+            "billing": "package",
+            "color": "#bbc5f2",
+            "icon": "chart",
+            "enabled": true,
+            "options": [
+                {
+                    "id": "domicilio",
+                    "name": "Antropometría a domicilio",
+                    "price": 120000,
+                    "billing": "package",
+                    "ref": "antropometria"
+                },
+                {
+                    "id": "punto",
+                    "name": "Antropometría en punto físico",
+                    "price": 90000,
+                    "billing": "package",
+                    "ref": "antropometria-punto"
+                }
+            ]
+        },
+        {
+            "id": "capsulas",
+            "multiple": true,
+            "type": "topping",
+            "name": "Cápsulas",
+            "description": "Cápsulas educativas.",
+            "details": [
+                "Fisiología.",
+                "Nutrición.",
+                "Mentalidad."
+            ],
+            "price": 30000,
+            "billing": "package",
+            "color": "#a9e0cf",
+            "icon": "sparkles",
+            "enabled": true,
+            "options": [
+                {
+                    "id": "fisiologia",
+                    "name": "Educación en conceptos de fisiología.",
+                    "price": 30000,
+                    "billing": "package",
+                    "ref": "capsula-fisiologia"
+                },
+                {
+                    "id": "nutricion",
+                    "name": "Educación en conceptos nutricionales.",
+                    "price": 30000,
+                    "billing": "package",
+                    "ref": "capsula-nutricion"
+                },
+                {
+                    "id": "mentalidad",
+                    "name": "Educación en mentalidad deportiva.",
+                    "price": 30000,
+                    "billing": "package",
+                    "ref": "capsula-mentalidad"
+                }
+            ]
+        },
+        {
+            "id": "clases",
+            "type": "topping",
+            "name": "Clases personalizadas",
+            "description": "Sesiones individuales virtuales o presenciales.",
+            "details": [
+                "Entrenamiento individual guiado.",
+                "La cantidad y modalidad corresponden al paquete elegido."
+            ],
+            "price": 200000,
+            "billing": "package",
+            "color": "#b1d8fa",
+            "icon": "coach",
+            "enabled": true,
+            "options": [
+                {
+                    "id": "virtual-4",
+                    "name": "4 sesiones virtuales",
+                    "price": 200000,
+                    "billing": "package",
+                    "ref": "virtual-4"
+                },
+                {
+                    "id": "virtual-8",
+                    "name": "8 sesiones virtuales",
+                    "price": 350000,
+                    "billing": "package",
+                    "ref": "virtual-8"
+                },
+                {
+                    "id": "virtual-12",
+                    "name": "12 sesiones virtuales",
+                    "price": 500000,
+                    "billing": "package",
+                    "ref": "virtual-12"
+                },
+                {
+                    "id": "presencial-4",
+                    "name": "4 sesiones presenciales",
+                    "price": 300000,
+                    "billing": "package",
+                    "ref": "presencial-4"
+                },
+                {
+                    "id": "presencial-8",
+                    "name": "8 sesiones presenciales",
+                    "price": 550000,
+                    "billing": "package",
+                    "ref": "presencial-8"
+                },
+                {
+                    "id": "presencial-12",
+                    "name": "12 sesiones presenciales",
+                    "price": 800000,
+                    "billing": "package",
+                    "ref": "presencial-12"
+                }
+            ]
+        },
+        {
+            "id": "salud-preventiva",
+            "type": "topping",
+            "name": "Salud preventiva",
+            "description": "Complementa tu plan con un enfoque de salud preventiva.",
+            "price": 90000,
+            "billing": "monthly",
+            "color": "#56c7b8",
+            "icon": "heart",
+            "enabled": true,
+            "ref": "salud-preventiva"
+        }
+    ],
+    "presets": [
+        {
+            "id": "hc-performance",
+            "name": "Bowl HCPerformance",
+            "description": "",
+            "price": 459900,
+            "billing": "monthly",
+            "items": [
+                {
+                    "id": "performance-training"
+                },
+                {
+                    "id": "nutricion"
+                },
+                {
+                    "id": "acompanamiento"
+                }
+            ],
+            "enabled": true
+        },
+        {
+            "id": "hc-wellness",
+            "name": "Bowl HCWellness",
+            "description": "",
+            "price": 379900,
+            "billing": "monthly",
+            "items": [
+                {
+                    "id": "entrenamiento"
+                },
+                {
+                    "id": "nutricion"
+                },
+                {
+                    "id": "acompanamiento"
+                }
+            ],
+            "enabled": true
+        },
+        {
+            "id": "hc-fat-loss",
+            "name": "Bowl HCFatLoss",
+            "description": "",
+            "price": 339900,
+            "billing": "monthly",
+            "items": [
+                {
+                    "id": "entrenamiento"
+                },
+                {
+                    "id": "nutricion"
+                },
+                {
+                    "id": "antropometria"
+                }
+            ],
+            "enabled": true
+        }
+    ],
+    "discounts": [
+        {
+            "id": "bimestre5",
+            "name": "Bimestre · 5%",
+            "description": "5% de descuento en tu plan bimestral.",
+            "kind": "percent",
+            "value": 5,
+            "periodId": "bimonthly",
+            "minSubtotal": 0,
+            "enabled": true
+        },
+        {
+            "id": "trimestre10",
+            "name": "Trimestre · 10%",
+            "description": "10% de descuento en tu plan trimestral.",
+            "kind": "percent",
+            "value": 10,
+            "periodId": "quarterly",
+            "minSubtotal": 0,
+            "enabled": true
+        },
+        {
+            "id": "semestre15",
+            "name": "Semestre · 15%",
+            "description": "15% de descuento en tu plan semestral.",
+            "kind": "percent",
+            "value": 15,
+            "periodId": "semiannual",
+            "minSubtotal": 0,
+            "enabled": true
+        },
+        {
+            "id": "valoracion-inicial",
+            "name": "Valoración inicial",
+            "description": "Resta $30.000 al valor de tu plan.",
+            "kind": "fixed",
+            "value": 30000,
+            "minSubtotal": 0,
+            "enabled": true
+        },
+        {
+            "id": "objetivo5",
+            "name": "Has cumplido con el objetivo",
+            "description": "Un 5% para celebrar que cumpliste tu objetivo.",
+            "kind": "percent",
+            "value": 5,
+            "minSubtotal": 0,
+            "enabled": true
+        }
+    ],
+    "pricingNotice": ""
+}

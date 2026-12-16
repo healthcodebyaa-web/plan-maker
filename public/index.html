@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#022530">
+  <title>Tu bowl de bienestar · HealthCode</title>
+  <meta name="description" content="Construye tu plan de bienestar HealthCode: elige tus bases, añade acompañamientos y descarga tu plan en PDF.">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/jspdf.umd.min.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#catalog">Ir a los ingredientes</a>
+  <header class="header">
+    <a class="brand" href="./" aria-label="HealthCode, inicio"><span class="brand-mark" aria-hidden="true"><img src="assets/healthcode.png" alt=""></span><span>HEALTH<span class="cyan">CODE</span></span></a>
+    <nav class="steps" aria-label="Construcción del plan"><span class="step active" id="step-bases"><b>01</b> Elige tus bases</span><span class="step" id="step-toppings"><b>02</b> Dale tu toque</span><span class="step" id="step-plan"><b>03</b> Tu plan</span></nav>
+    <div class="session-bar" id="session-bar" hidden><span class="session-name" id="seller-name"></span><button class="text-button" id="my-orders" type="button">Mis envíos</button><button class="text-button" id="logout" type="button">Salir</button></div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div class="eyebrow"><span class="tiny-dot"></span> BIENESTAR HECHO A TU MEDIDA</div>
+      <h1 id="page-title">Tu bienestar,<br class="mobile-break"> <span>a tu manera.</span></h1>
+      <p>Elige tus bases. Añade lo que te acompaña. <span class="intro-end">Crea un plan tan único como tú.</span></p>
+    </section>
+
+    <section class="presets-section" id="presets-section" aria-labelledby="presets-title" hidden><div class="presets-heading"><h2 id="presets-title">Un punto de partida.<span> El toque final es tuyo.</span></h2><p>Elige una combinación o empieza desde cero.</p></div><div class="presets-list" id="presets-list"></div></section>
+    <div id="fatal-error" class="fatal-error" hidden role="alert"></div>
+    <div class="workspace" id="workspace" aria-busy="true">
+      <section class="catalog-panel" id="catalog" aria-labelledby="catalog-title">
+        <div class="section-heading"><div><span class="eyebrow">LA RECETA LA ELIGES TÚ</span><h2 id="catalog-title">Los ingredientes</h2></div><span class="handle" aria-hidden="true">⠿</span></div>
+        <div class="catalog-tabs" role="group" aria-label="Tipo de ingrediente"><button id="tab-bases" type="button" aria-pressed="true">Bases <span id="base-available">3</span></button><button id="tab-toppings" type="button" aria-pressed="false">Acompañamientos <span id="topping-available">3</span></button></div>
+        <p class="catalog-description" id="catalog-description">Todo gran plan empieza con una buena base. Puedes combinar varias.</p>
+        <div class="ingredients" id="ingredient-list"><p class="muted">Preparando tus ingredientes…</p></div>
+        <div class="catalog-bottom"><span aria-hidden="true">↗</span><p>Arrastra un ingrediente al bowl<br>o pulsa <strong>Añadir</strong>.</p></div>
+        <button id="next-category" class="next-category" type="button">Explorar acompañamientos <span aria-hidden="true">→</span></button>
+        <section id="discount-tray" class="discount-tray" aria-labelledby="discounts-title" hidden><div class="discount-tray-heading"><h3 id="discounts-title">Un pequeño impulso.</h3><span>DESCUENTOS</span></div><p>Arrastra un ticket al resumen o pulsa Aplicar.</p><div id="discount-tickets" class="discount-tickets"></div></section>
+      </section>
+
+      <section class="bowl-panel" aria-labelledby="bowl-title">
+        <div class="bowl-topline"><span class="pill"><span class="tiny-dot"></span> TU BOWL DE BIENESTAR</span><button id="reset-view" class="icon-button" title="Restablecer vista del bowl" aria-label="Restablecer vista del bowl" type="button">↻</button></div>
+        <div class="bowl-personalization"><label for="customer-name">ESTE BOWL ES PARA</label><input id="customer-name" name="customer" maxlength="100" placeholder="Escribe el nombre de la persona" autocomplete="off"><p>Su nombre también aparecerá en el reporte de pago.</p></div>
+        <div class="bowl-stage" id="bowl-dropzone" aria-label="Bowl. Arrastra aquí un ingrediente para añadirlo.">
+          <div class="stage-grid" aria-hidden="true"></div>
+          <div class="bowl-canvas" id="bowl-canvas"></div>
+          <div id="drop-prompt" class="drop-prompt" aria-hidden="true"><span>＋</span> Suelta aquí tu ingrediente</div>
+          <div class="empty-bowl-label" id="empty-bowl-label"><span class="empty-plus" aria-hidden="true">＋</span><h2 id="bowl-title">Todo empieza contigo.</h2><p>Añade tu primera base<br>y empieza a darle forma a tu plan.</p></div>
+          <span class="bowl-caption" id="bowl-caption" hidden></span>
+          <div class="stage-footer"><span class="rotation-icon" aria-hidden="true">⟲</span><span>Arrastra para girar · Toca una pieza para editarla</span></div>
+        </div>
+        <div id="bowl-chips" class="bowl-chips" aria-label="Ingredientes dentro del bowl"></div>
+        <div class="bowl-toolbar"><span id="composition-count">Tu bowl aún está vacío</span><div><button id="undo" type="button" class="text-button" disabled>↶ Deshacer</button><button id="clear-plan" type="button" class="text-button" disabled>Vaciar</button></div></div>
+      </section>
+
+      <aside class="summary-panel" id="summary" aria-labelledby="summary-title">
+        <div class="section-heading"><div><span class="eyebrow">ASÍ SE VE TU PRÓXIMO PASO</span><h2 id="summary-title">Tu plan, a tu gusto.</h2></div><span class="summary-symbol" aria-hidden="true">✧</span></div>
+        <div class="summary-empty" id="summary-empty"><div class="empty-receipt" aria-hidden="true">≡</div><p>Un espacio para lo que<br>te hace bien.</p><span>Tu selección aparecerá aquí.</span></div>
+        <div class="summary-lines" id="summary-lines"></div>
+        <div class="period-selector"><p id="period-title">¿Por cuánto tiempo?</p><div id="payment-periods" class="payment-periods" role="group" aria-labelledby="period-title"></div><small>Los paquetes se cobran una sola vez.</small></div>
+        <div id="discount-dropzone" class="discount-dropzone" hidden><span class="ticket-symbol" aria-hidden="true">♧</span><div><span id="discount-label">Un ticket para tu bowl</span><small id="discount-detail">Arrástralo aquí y dale un impulso a tu plan.</small></div><button type="button" id="remove-discount" aria-label="Quitar ticket de descuento" hidden>×</button></div>
+        <div class="price-breakdown" id="price-breakdown" hidden><div><span id="recurring-period-label">Servicios · 1 mes</span><span id="monthly-total"></span></div><div><span>Paquetes de pago único</span><span id="package-total"></span></div><div id="discount-breakdown" class="discount-breakdown" hidden><span>Descuento pago inicial</span><span id="discount-total"></span></div></div>
+        <div class="total-block"><div class="total-label"><span>Total a pagar</span><span id="currency-label">COP</span></div><div class="total-price" id="total-price">$ 0</div><p id="total-explanation">Incluye un mes de servicios y los paquetes elegidos.</p></div>
+        <p class="pricing-notice" id="pricing-notice"></p>
+        <button type="button" class="primary-button checkout-button" id="checkout" disabled><span>Ver reporte de pago</span><span aria-hidden="true">↗</span></button>
+        <p class="pdf-hint"><span aria-hidden="true">▤</span> Servicios y datos de pago en PDF</p>
+        <p class="base-required" id="base-required">Elige al menos una base para continuar.</p>
+      </aside>
+    </div>
+
+    <footer class="page-footer"><span>HEALTH<span class="cyan">CODE</span><span class="footer-separator"> / </span>Conócete. Empieza a cuidarte.</span><span>Diseña un proceso que se sienta tuyo.</span></footer>
+  </main>
+
+  <div class="mobile-total"><div><span>Total a pagar</span><strong id="mobile-total">$ 0</strong></div><button type="button" id="mobile-review">Ver mi plan <span aria-hidden="true">↑</span></button></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="drag-ghost" class="drag-ghost" hidden aria-hidden="true"></div>
+
+  <dialog id="ingredient-dialog" class="dialog ingredient-dialog" aria-labelledby="ingredient-dialog-title">
+    <div class="dialog-heading"><span class="eyebrow">UN INGREDIENTE PARA TU PROCESO</span><button class="icon-button close-dialog" type="button" aria-label="Cerrar detalle">×</button></div>
+    <div id="ingredient-detail"></div>
+  </dialog>
+
+  <dialog id="checkout-dialog" class="dialog checkout-dialog" aria-labelledby="checkout-title">
+    <div class="dialog-heading"><span class="eyebrow">EL SIGUIENTE CAPÍTULO ES TUYO</span><button type="button" class="icon-button close-dialog" aria-label="Cerrar revisión">×</button></div>
+    <h2 id="checkout-title">Tu reporte de pago.</h2><p class="dialog-lead">Revisa tus servicios y los datos para realizar el pago.</p><p class="checkout-period" id="checkout-period"></p>
+    <div id="checkout-lines" class="checkout-lines"></div>
+    <div id="checkout-discount" class="checkout-discount" hidden></div>
+    <div class="checkout-total"><span>Total a pagar</span><strong id="checkout-total"></strong></div>
+    <section class="payment-card" aria-labelledby="payment-heading"><div class="payment-card-heading"><img src="logo_breb.png" alt="Bre-B"><div><h3 id="payment-heading">Datos para tu pago</h3><span>Llave Bre-B</span></div></div><p id="payment-key" class="payment-key"></p><p id="payment-instructions" class="payment-instructions"></p></section>
+    <form id="checkout-form" novalidate>
+      <label for="checkout-customer-name">Reporte preparado para</label><input id="checkout-customer-name" maxlength="100" placeholder="Nombre de la persona" autocomplete="off">
+      <label for="plan-notes">Información adicional para el reporte <span class="optional">(opcional)</span></label><textarea id="plan-notes" name="notes" maxlength="1200" rows="2" placeholder="Aparece en el PDF que recibe la persona."></textarea>
+      <section class="intake" aria-labelledby="intake-title">
+        <div class="intake-heading"><h3 id="intake-title">Datos para el ingreso</h3><span>SOLO PARA GESTIÓN · NO SALEN EN EL PDF</span></div>
+        <div id="coach-assignments" class="coach-assignments"></div>
+        <div class="intake-grid">
+          <div><label for="person-last-name">Apellido</label><input id="person-last-name" maxlength="120" autocomplete="off"></div>
+          <div><label for="person-phone">Celular <span class="required">*</span></label><input id="person-phone" maxlength="80" inputmode="tel" autocomplete="off" placeholder="300 123 4567"></div>
+          <div><label for="person-email">Correo <span class="optional">(opcional)</span></label><input id="person-email" maxlength="180" type="email" autocomplete="off"></div>
+          <div><label for="person-instagram">Instagram <span class="optional">(opcional)</span></label><input id="person-instagram" maxlength="100" autocomplete="off" placeholder="@usuario"></div>
+          <div><label for="person-age">Edad <span class="optional">(opcional)</span></label><input id="person-age" maxlength="20" inputmode="numeric" autocomplete="off"></div>
+          <div><label for="plan-start">Inicio sugerido <span class="optional">(opcional)</span></label><input id="plan-start" type="date"></div>
+        </div>
+        <label for="internal-notes">Nota para Gestión <span class="optional">(opcional)</span></label><textarea id="internal-notes" maxlength="2000" rows="2" placeholder="Horarios, contexto, acuerdos con la persona…"></textarea>
+      </section>
+      <p class="checkout-note">El PDF incluye los datos necesarios para reenviarlo. No confirma la recepción del pago.</p>
+      <p id="send-result" class="send-result" role="status" hidden></p>
+      <button id="send-plan" class="primary-button" type="submit" value="send"><span>Enviar a Gestión y descargar PDF</span><span aria-hidden="true">↗</span></button>
+      <button id="download-pdf" class="secondary-button pdf-only" type="submit" value="pdf">Solo descargar PDF (sin enviar)</button>
+      <p id="pdf-error" role="alert" class="form-error" hidden></p>
+    </form>
+  </dialog>
+
+  <dialog id="orders-dialog" class="dialog orders-dialog" aria-labelledby="orders-title">
+    <div class="dialog-heading"><span class="eyebrow">TUS ÚLTIMOS 30 DÍAS</span><button type="button" class="icon-button close-dialog" aria-label="Cerrar mis envíos">×</button></div>
+    <h2 id="orders-title">Mis envíos.</h2><p class="dialog-lead">Los planes que enviaste a Gestión y en qué van.</p>
+    <div id="orders-list" class="orders-list"><p class="muted">Cargando…</p></div>
+    <p id="orders-error" role="alert" class="form-error" hidden></p>
+  </dialog>
+
+  <div id="login-screen" class="login-screen" hidden>
+    <form id="login-form" class="login-card" novalidate>
+      <span class="brand login-brand"><span class="brand-mark" aria-hidden="true"><img src="assets/healthcode.png" alt=""></span><span>HEALTH<span class="cyan">CODE</span></span></span>
+      <h2>Arma un bowl.</h2>
+      <p>Entra con la clave del equipo. Tu nombre queda en cada plan que envíes.</p>
+      <label for="login-name">Tu nombre</label><input id="login-name" maxlength="60" autocomplete="name" required>
+      <label for="login-password">Clave</label><input id="login-password" type="password" maxlength="200" autocomplete="current-password" required>
+      <button id="login-submit" class="primary-button" type="submit"><span>Entrar</span><span aria-hidden="true">→</span></button>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+    </form>
+  </div>
+  <noscript><p class="fatal-error">Activa JavaScript para construir tu bowl.</p></noscript>
+</body>
+</html>
