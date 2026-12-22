@@ -30,9 +30,10 @@
     <div class="workspace" id="workspace" aria-busy="true">
       <section class="catalog-panel" id="catalog" aria-labelledby="catalog-title">
         <div class="section-heading"><div><span class="eyebrow">LA RECETA LA ELIGES TÚ</span><h2 id="catalog-title">Los ingredientes</h2></div><span class="handle" aria-hidden="true">⠿</span></div>
-        <div class="catalog-tabs" role="group" aria-label="Tipo de ingrediente"><button id="tab-bases" type="button" aria-pressed="true">Bases <span id="base-available">3</span></button><button id="tab-toppings" type="button" aria-pressed="false">Acompañamientos <span id="topping-available">3</span></button></div>
+        <div class="catalog-tabs" role="group" aria-label="Tipo de ingrediente"><button id="tab-bases" type="button" aria-pressed="true">Bases <span id="base-available">3</span></button><button id="tab-toppings" type="button" aria-pressed="false">Acompañamientos <span id="topping-available">3</span></button><button id="tab-valuations" type="button" aria-pressed="false" hidden>Valoración <span id="valuation-available">0</span></button></div>
         <p class="catalog-description" id="catalog-description">Todo gran plan empieza con una buena base. Puedes combinar varias.</p>
         <div class="ingredients" id="ingredient-list"><p class="muted">Preparando tus ingredientes…</p></div>
+        <button id="more-ingredients" class="more-ingredients" type="button" hidden><span id="more-ingredients-label"></span> <span aria-hidden="true">↓</span></button>
         <div class="catalog-bottom"><span aria-hidden="true">↗</span><p>Arrastra un ingrediente al bowl<br>o pulsa <strong>Añadir</strong>.</p></div>
         <button id="next-category" class="next-category" type="button">Explorar acompañamientos <span aria-hidden="true">→</span></button>
         <section id="discount-tray" class="discount-tray" aria-labelledby="discounts-title" hidden><div class="discount-tray-heading"><h3 id="discounts-title">Un pequeño impulso.</h3><span>DESCUENTOS</span></div><p>Arrastra un ticket al resumen o pulsa Aplicar.</p><div id="discount-tickets" class="discount-tickets"></div></section>

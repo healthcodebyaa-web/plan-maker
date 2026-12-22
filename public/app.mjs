@@ -13,6 +13,8 @@ const paths = {
   moon:'M20 15A9 9 0 0 1 9 4 9 9 0 1 0 20 15ZM17 3v4M15 5h4',
   chart:'M4 3v18h17M8 15l4-5 4 3 5-7',
   ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM8 5v3M8 11v2M8 16v3M12 9l5 6M13 9h.01M16 15h.01',
+  calendar:'M4 6h16v15H4ZM4 10h16M8 3v5M16 3v5M8 14h3M13 14h3M8 17h3',
+  clipboard:'M8 5H6v16h12V5h-2M9 3h6v4H9ZM9 13l2 2 4-4',
   sparkles:'m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5ZM20 2v4M18 4h4'
 };
 function el(tag, className, text) { const node=document.createElement(tag); if(className)node.className=className;if(text!==undefined)node.textContent=text;return node; }
@@ -29,11 +31,22 @@ function change(next,message,nextDiscount=discountId,nextPeriod=periodId){histor
 function add(id,variantId){try{const old=selection.find(x=>x.id===id);const item=catalog.ingredients.find(x=>x.id===id);if(old&&variantId===undefined){openIngredient(id);return;}change(addIngredient(catalog,selection,id,variantId),old?'Tu selección se actualizó.':`${item.name} ya está en tu bowl.`);}catch(error){toast(error.message);}}
 function remove(id,variantId){const item=catalog.ingredients.find(x=>x.id===id);change(removeIngredient(selection,id,variantId),`${item?.name||'El ingrediente'} se retiró del bowl.`);}
 
+const CATEGORIES=[
+  {id:'base',tab:'tab-bases',count:'base-available',go:'Volver a las bases',description:'Todo gran plan empieza con una buena base. Puedes combinar varias.'},
+  {id:'topping',tab:'tab-toppings',count:'topping-available',go:'Explorar acompañamientos',description:'Dale tu toque con el apoyo y las sesiones que necesitas.'},
+  {id:'valuation',tab:'tab-valuations',count:'valuation-available',go:'Ver la valoración',description:'El primer paso: conocer tu punto de partida. Puedes llevarla sola o junto a tu plan.'}
+];
+function available(type){return catalog.ingredients.filter(x=>x.enabled&&x.type===type);}
+/* Las bases y los acompañamientos siempre tienen pestaña; la valoración, solo si Gestión la publica. */
+function visibleCategories(){return CATEGORIES.filter(entry=>entry.id!=='valuation'||available(entry.id).length);}
 function renderCatalog(){
-  $('tab-bases').setAttribute('aria-pressed',String(category==='base'));$('tab-toppings').setAttribute('aria-pressed',String(category==='topping'));
-  $('catalog-description').textContent=category==='base'?'Todo gran plan empieza con una buena base. Puedes combinar varias.':'Dale tu toque con el apoyo y las sesiones que necesitas.';
-  $('next-category').replaceChildren(document.createTextNode(category==='base'?'Explorar acompañamientos':'Volver a las bases'),el('span','',category==='base'?'→':'←'));
-  const items=catalog.ingredients.filter(x=>x.enabled&&x.type===category);const fragment=document.createDocumentFragment();
+  const tabs=visibleCategories();if(!tabs.some(entry=>entry.id===category))category='base';
+  const index=tabs.findIndex(entry=>entry.id===category),current=tabs[index],next=tabs[(index+1)%tabs.length];
+  CATEGORIES.forEach(entry=>{const tab=$(entry.tab);tab.hidden=!tabs.includes(entry);tab.setAttribute('aria-pressed',String(entry.id===category));$(entry.count).textContent=available(entry.id).length;});
+  $('catalog-description').textContent=current.description;
+  document.querySelector('.catalog-tabs').classList.toggle('three',tabs.length>2);
+  const forward=tabs.indexOf(next)>index;$('next-category').replaceChildren(document.createTextNode(next.go),el('span','',forward?'→':'←'));$('next-category').dataset.next=next.id;
+  const items=available(category);const fragment=document.createDocumentFragment();
   items.forEach(item=>{
     const selected=selection.some(x=>x.id===item.id);const card=el('article',`ingredient-card${selected?' selected':''}`);card.dataset.id=item.id;card.style.setProperty('--ingredient-color',item.color);card.append(visual(item));
     const body=el('div','ingredient-body');body.append(el('h3','',item.name),el('p','',item.description));
@@ -46,16 +59,22 @@ function renderCatalog(){
     fragment.append(card);
   });
   if(!items.length)fragment.append(el('p','empty-category','Aún no hay ingredientes en esta categoría. Puedes añadirlos en el catálogo.'));
-  $('ingredient-list').replaceChildren(fragment);
-  $('base-available').textContent=catalog.ingredients.filter(x=>x.enabled&&x.type==='base').length;
-  $('topping-available').textContent=catalog.ingredients.filter(x=>x.enabled&&x.type==='topping').length;
+  $('ingredient-list').replaceChildren(fragment);updateMoreHint();
+}
+/* La lista tiene su propio scroll: si quedan tarjetas debajo, se avisa en vez de dejarlas escondidas. */
+function updateMoreHint(){
+  const list=$('ingredient-list'),limit=list.getBoundingClientRect().bottom+8;
+  const below=[...list.querySelectorAll('.ingredient-card')].filter(card=>card.getBoundingClientRect().bottom>limit).length;
+  $('more-ingredients').hidden=!below||list.scrollHeight<=list.clientHeight+8;
+  $('more-ingredients-label').textContent=below===1?'Hay 1 ingrediente más abajo':`Hay ${below} ingredientes más abajo`;
 }
 function optionSelect(line){const select=el('select','variant-select');select.setAttribute('aria-label',`Opciones de ${line.name}`);select.dataset.variant=line.id;line.options.forEach(option=>{const node=el('option','',`${option.name} · ${money(option.price)}`);node.value=option.id;node.selected=option.id===line.variantId;select.append(node);});select.addEventListener('change',()=>{const id=line.id;add(id,select.value);document.querySelector(`[data-variant="${id}"]`)?.focus();});return select;}
 function render(){
   const focusKey=document.activeElement?.dataset?.focusKey;const plan=currentPlan();renderCatalog();renderPresets();renderTickets(plan);scene.setItems(plan.lines.map(line=>({...line,id:selectionKey(line)})));renderPeriods(plan);
   $('empty-bowl-label').hidden=plan.lines.length>0;$('bowl-caption').hidden=plan.lines.length===0;updatePersonalization();
-  $('composition-count').textContent=plan.lines.length?`${plan.baseCount} ${plan.baseCount===1?'base':'bases'} · ${plan.toppingCount} ${plan.toppingCount===1?'acompañamiento':'acompañamientos'}`:'Tu bowl aún está vacío';
-  $('step-bases').classList.toggle('active',!plan.baseCount);$('step-toppings').classList.toggle('active',plan.baseCount>0&&!plan.toppingCount);$('step-plan').classList.toggle('active',plan.baseCount>0&&plan.toppingCount>0);
+  $('composition-count').textContent=plan.lines.length?`${plan.baseCount} ${plan.baseCount===1?'base':'bases'} · ${plan.toppingCount} ${plan.toppingCount===1?'acompañamiento':'acompañamientos'}${plan.valuationCount?` · ${plan.valuationCount} ${plan.valuationCount===1?'valoración':'valoraciones'}`:''}`:'Tu bowl aún está vacío';
+  const needsTopping=plan.baseCount>0&&!plan.toppingCount;
+  $('step-bases').classList.toggle('active',!plan.canFinalize);$('step-toppings').classList.toggle('active',needsTopping);$('step-plan').classList.toggle('active',plan.canFinalize&&!needsTopping);
   const chips=document.createDocumentFragment(),lines=document.createDocumentFragment();
   plan.lines.forEach(line=>{
     const chip=el('button','bowl-chip');chip.type='button';chip.dataset.focusKey=`chip:${selectionKey(line)}`;chip.style.setProperty('--ingredient-color',line.color);chip.append(el('span','tiny-dot'),document.createTextNode(line.multiple?line.variantName||line.name:line.name),el('span','','↗'));chip.setAttribute('aria-label',`Editar ${line.name} dentro del bowl`);chip.addEventListener('click',()=>openIngredient(line.id));chips.append(chip);
@@ -64,7 +83,7 @@ function render(){
   $('bowl-chips').replaceChildren(chips);$('summary-lines').replaceChildren(lines);$('summary-empty').hidden=plan.lines.length>0;
   $('price-breakdown').hidden=plan.lines.length===0;$('monthly-total').textContent=money(plan.periodTotal);$('discount-breakdown').hidden=!plan.discountTotal;$('discount-total').textContent=`− ${money(plan.discountTotal)}`;$('package-total').textContent=money(plan.packageTotal);$('total-price').textContent=money(plan.total);$('mobile-total').textContent=money(plan.total);$('currency-label').textContent=catalog.currency;
   $('pricing-notice').textContent=catalog.pricingNotice;$('pricing-notice').hidden=!catalog.pricingNotice;
-  $('checkout').disabled=!plan.canFinalize;$('clear-plan').disabled=!selection.length;$('undo').disabled=!history.length;$('base-required').hidden=plan.canFinalize;
+  $('checkout').disabled=!plan.canFinalize;$('clear-plan').disabled=!selection.length;$('undo').disabled=!history.length;$('base-required').hidden=plan.canFinalize;$('base-required').textContent=available('valuation').length?'Elige al menos una base o una valoración para continuar.':'Elige al menos una base para continuar.';
   if(focusKey){const replacement=document.querySelector(`[data-focus-key="${focusKey}"]`)||(focusKey.startsWith('remove:')?document.querySelector('.remove-button')||$('tab-bases'):null);replacement?.focus({preventScroll:true});}
 }
 function setCategory(value){category=value;renderCatalog();}
@@ -232,7 +251,7 @@ $('checkout-form').addEventListener('submit',async event=>{
   if(buttons.some(button=>button.disabled))return;buttons.forEach(button=>{button.disabled=true;});$('pdf-error').hidden=true;$('send-result').hidden=true;
   const busy=action==='send'?$('send-plan'):$('download-pdf'),original=[...busy.childNodes].map(node=>node.cloneNode(true));busy.textContent=action==='send'?'Enviando a Gestión…':'Preparando tu PDF…';
   try{
-    const summary=currentPlan();if(!summary.canFinalize)throw new Error('Elige al menos una base.');
+    const summary=currentPlan();if(!summary.canFinalize)throw new Error('Elige al menos una base o una valoración.');
     if(action==='pdf'){await downloadPDF(summary,null);toast('Tu reporte de pago se ha descargado.');return;}
     const result=await sendOrder(orderPayload(summary));
     $('send-result').textContent=result.repeated?`Este plan ya estaba enviado con el código ${result.id}. Se descargó de nuevo el PDF.`:`Plan enviado a Gestión con el código ${result.id}. El código va en el PDF.`;$('send-result').hidden=false;
@@ -315,7 +334,9 @@ $('my-orders').addEventListener('click',showOrders);
 
 document.querySelectorAll('.close-dialog').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();}));
-$('tab-bases').addEventListener('click',()=>setCategory('base'));$('tab-toppings').addEventListener('click',()=>setCategory('topping'));$('next-category').addEventListener('click',()=>setCategory(category==='base'?'topping':'base'));
+CATEGORIES.forEach(entry=>$(entry.tab).addEventListener('click',()=>setCategory(entry.id)));$('next-category').addEventListener('click',()=>setCategory($('next-category').dataset.next||'base'));
+$('ingredient-list').addEventListener('scroll',updateMoreHint,{passive:true});window.addEventListener('resize',()=>{if(catalog)updateMoreHint();});
+$('more-ingredients').addEventListener('click',()=>{const list=$('ingredient-list');list.scrollBy({top:list.clientHeight*.8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
 $('undo').addEventListener('click',()=>{if(!history.length)return;const previous=history.pop();selection=previous.selection;discountId=previous.discountId;periodId=previous.periodId;render();toast('Último cambio deshecho.');});$('clear-plan').addEventListener('click',()=>{if(selection.length)change([],'Tu bowl vuelve a empezar. Puedes deshacer este cambio.',null);});
 $('reset-view').addEventListener('click',()=>scene?.resetView());$('checkout').addEventListener('click',showCheckout);$('mobile-review').addEventListener('click',()=>$('summary').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}));
 

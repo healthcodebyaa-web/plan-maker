@@ -1,4 +1,5 @@
-const TYPES = new Set(['base', 'topping']);
+// base: sostiene un plan · topping: acompaña a una base · valuation: valoración, se puede llevar sola.
+const TYPES = new Set(['base', 'topping', 'valuation']);
 const BILLING = new Set(['monthly', 'package']);
 const ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -39,7 +40,7 @@ export function validateCatalog(raw) {
     const id = identifier(item.id, `${prefix}.id`);
     if (seen.has(id)) throw new Error(`El id "${id}" está repetido.`);
     seen.add(id);
-    if (!TYPES.has(item.type)) throw new Error(`${id}: type debe ser base o topping.`);
+    if (!TYPES.has(item.type)) throw new Error(`${id}: type debe ser base, topping o valuation.`);
     if (!BILLING.has(item.billing)) throw new Error(`${id}: billing debe ser monthly o package.`);
     if (!COLOR.test(item.color)) throw new Error(`${id}: color debe tener formato #32b3f2.`);
     if (item.enabled !== undefined && typeof item.enabled !== 'boolean') throw new Error(`${id}: enabled debe ser true o false.`);
@@ -154,6 +155,7 @@ export function calculatePlan(catalog, selection, discountId = null, periodId = 
   const recurringTotal = lines.filter(line => line.billing === 'monthly').reduce((sum, line) => sum + line.price, 0);
   const packageTotal = lines.filter(line => line.billing === 'package').reduce((sum, line) => sum + line.price, 0);
   const baseCount = lines.filter(line => line.type === 'base').length;
+  const valuationCount = lines.filter(line => line.type === 'valuation').length;
   const periodTotal = recurringTotal * period.months;
   const subtotal = periodTotal + packageTotal;
   let discount = null, discountTotal = 0;
@@ -165,7 +167,9 @@ export function calculatePlan(catalog, selection, discountId = null, periodId = 
     if(discount.eligible)discountTotal=Math.min(subtotal,ticket.kind==='percent'?Math.round(subtotal*ticket.value/100):ticket.value);
   }
   return {lines, recurringTotal, periodTotal, period, packageTotal, subtotal, discount, discountTotal, total: subtotal - discountTotal,
-    baseCount, toppingCount: lines.length - baseCount, canFinalize: baseCount > 0, currency: catalog.currency};
+    baseCount, valuationCount, toppingCount: lines.length - baseCount - valuationCount,
+    // Un acompañamiento necesita una base; una valoración se puede enviar sola.
+    canFinalize: baseCount > 0 || valuationCount > 0, currency: catalog.currency};
 }
 
 export function formatMoney(catalog, amount) {

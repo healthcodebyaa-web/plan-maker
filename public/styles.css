@@ -84,3 +84,9 @@
 .order-status{font-size:10px;font-weight:700;border-radius:99px;padding:3px 10px;background:#19495b;color:#cde8f2}.status-received .order-status{background:#14506a;color:#bfe9ff}.status-ingested .order-status{background:#0f403d;color:#8eecdd}.status-discarded .order-status,.status-withdrawn .order-status{background:#4a2b33;color:#ffd6d9}
 .order-person{font-size:13px;font-weight:700;margin-top:6px}.order-meta,.order-items{font-size:11px;color:var(--muted);margin-top:3px}.order-reason{font-size:11px;color:#ffd6d9;margin-top:5px}.order-withdraw{font-size:11px;text-decoration:underline;color:#ffc2c9;margin-top:4px}
 @media(max-width:580px){.session-bar{gap:10px;font-size:10px}.session-bar .text-button{font-size:10px}.session-name{max-width:10ch}.intake-grid{grid-template-columns:1fr}.intake{padding:14px}}
+
+/* Third catalog tab (Valoración) and a hint for cards hidden below the list's own scroll. */
+.catalog-tabs.three button{flex:1 1 auto;padding-left:6px;padding-right:6px}
+.more-ingredients{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:9px 10px;border:1px dashed #3b7386;border-radius:10px;background:#0b3340;color:#9ad5ec;font-size:11px;font-weight:700}
+.more-ingredients:hover{border-color:#5ea9c2;color:#d2eef8}
+@media(max-width:1190px) and (min-width:901px){.catalog-tabs.three button{padding-left:4px;padding-right:4px}.catalog-tabs.three button>span{display:none}}

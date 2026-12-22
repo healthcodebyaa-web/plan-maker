@@ -7,7 +7,7 @@ Diseño completo: [`docs/plans/2026-12-15-bowl-web-ordenes.md`](docs/plans/2026-
 ## Cómo se usa
 
 1. **Entrar:** clave común del equipo y tu nombre. El nombre queda en cada plan que envíes.
-2. **Armar el bowl:** igual que antes. Los precios salen del menú publicado por Gestión.
+2. **Armar el bowl:** elige en las pestañas **Bases**, **Acompañamientos** y **Valoración**. Los precios salen del menú publicado por Gestión. Un plan necesita al menos una base; la valoración también se puede enviar sola.
 3. **Ver reporte de pago:** en «Datos para el ingreso» eliges el coach de cada servicio y llenas celular, apellido, inicio sugerido y una nota para Gestión. Estos datos **no** salen en el PDF.
 4. **Enviar a Gestión y descargar PDF:** la orden queda guardada con un código `HC-XXXXXX` y se descarga el PDF para la persona. El código aparece en las instrucciones de pago para que lo mencione al enviar el comprobante. Si pulsas de nuevo sin cambiar nada, no se crea otra orden.
 5. **Mis envíos:** tus planes de los últimos 30 días y su estado: Enviado, Recibido en Gestión, Ingresado, Descartado o Retirado. Mientras Gestión no lo ingrese, puedes retirarlo.
@@ -72,12 +72,14 @@ npm run dev     # http://127.0.0.1:3000 · clave: healthcode-dev
 
 `public/ingredientes.json` define nombres, descripciones, colores, íconos, bowls predeterminados y la llave Bre-B. **Los precios de este archivo se ignoran:** cada ingrediente u opción se enlaza a un servicio de Gestión mediante `ref`, y el precio sale del menú publicado. Si un `ref` no está en el menú, esa opción no se muestra.
 
+**Todo servicio del menú se ofrece.** Si Gestión publica un servicio que ningún ingrediente referencia, el bowl lo muestra con una tarjeta genérica: el nombre de Gestión, su categoría y su precio. Para darle nombre comercial, descripción, color e ícono, añade aquí un ingrediente con su `ref` (Gestión da a los servicios nuevos un id legible, como `programacion-crossfit`). Para ocultar un servicio en el bowl, añade un ingrediente con su `ref` y `"enabled": false`.
+
 | Campo | Qué hace |
 |---|---|
 | `ref` | Id del servicio en Gestión, en el ingrediente o en cada opción (por ejemplo, `virtual-4`, `capsula-fisiologia`). |
-| `type` | `base` o `topping`. |
+| `type` | `base`, `topping` o `valuation`. Un acompañamiento necesita una base; una valoración se puede enviar sola. La pestaña Valoración solo aparece si el menú trae alguna. |
 | `name` · `description` · `details` | Textos visibles. |
-| `color` · `icon` | Presentación. |
+| `color` · `icon` | Presentación. Íconos: `dumbbell`, `leaf`, `heart`, `headset`, `coach`, `moon`, `chart`, `calendar`, `clipboard`, `sparkles`. |
 | `multiple` | `true` para elegir varias opciones a la vez (cápsulas). |
 | `presets` | Bowls predeterminados. |
 | `discounts` | Textos de los tickets. El valor y la duración salen del menú. |
