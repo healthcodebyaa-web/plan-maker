@@ -1,6 +1,6 @@
 # Bowl web con órdenes para Gestión
 
-Fecha: 2026-12-15 · Estado: bowl web implementado (fases 1–3 y API de Gestión). Pendiente: botones de Gestión (fase 4).
+Fecha: 2026-12-15 · Estado: implementado en el bowl web y en Gestión. Actualizado el 2026-12-21 (valoración, servicios sin tarjeta y ajustes al revisar; ver las notas al final).
 
 ## Objetivo
 
@@ -76,7 +76,7 @@ Los dos contratos llevan `schema` y `version`. Si una de las dos apps recibe una
 - `items` lleva solo los servicios habilitados, **sin `cost`**. `requires_coach` es `cost > 0` y se publica como booleano, sin revelar el costo.
 - `coaches` lleva solo los coaches activos, con el `id` de Gestión.
 - `revision` crece de uno en uno. Vercel rechaza una revisión igual o menor a la vigente, salvo que el contenido sea idéntico; en ese caso responde OK, para que reintentar sea seguro.
-- La categoría `valuation` no se publica por ahora: la Valoración sigue ingresándose desde Gestión.
+- `category` es `base`, `topping` o `valuation`. Desde el 2026-12-21 se publican las tres: la valoración se arma en el bowl y se puede enviar sola.
 
 ### 2. Orden de plan (Vercel → Gestión)
 
@@ -144,6 +144,7 @@ pending ──(Gestión trae)──▶ received ──(Ingresar)──▶ ingest
 Los precios y tickets que usa el bowl salen **del menú publicado**, nunca de `ingredientes.json`:
 
 - Si un `ref` no está en el menú, esa opción no se muestra; si el ingrediente se queda sin opciones, no se muestra.
+- Si un servicio del menú no tiene ningún `ref` en `ingredientes.json`, se muestra con una tarjeta genérica (nombre y categoría de Gestión). Un ingrediente con ese `ref` y `enabled: false` lo oculta.
 - Si no hay menú publicado, el bowl muestra «El menú aún no está disponible» y no deja enviar.
 - Los tickets usan `name`, `kind`, `value` y `months` del menú. `months` se traduce a `periodId` (2 → bimestral, 3 → trimestral, 6 → semestral). La descripción visible sigue en `ingredientes.json`.
 
@@ -281,7 +282,6 @@ Pruebas mínimas:
 
 ## Pendientes y para después
 
-- Valoración como servicio dentro del bowl.
 - Subir el comprobante de pago desde el bowl. Por ahora el pago se sigue confirmando en Gestión.
 - Mostrar los coaches en el PDF del cliente.
 - Si algún día hacen falta permisos por persona, cambiar la clave común por usuarios individuales. El campo `created_by` ya deja el espacio.
@@ -294,3 +294,13 @@ Pruebas mínimas:
 - El código de la orden sale en el pie del PDF y en las instrucciones de pago («Menciona el código HC-XXXXXX»).
 - Se quitó el editor de catálogo de la página. El catálogo de presentación se cambia en el repo y los precios, en Gestión.
 - Quien arma el bowl puede dejar un servicio sin coach solo si ese servicio tiene `requires_coach: false` (costo cero en Gestión).
+
+## Notas de implementación (2026-12-21)
+
+- **Valoración en el bowl.** Gestión publica también la categoría `valuation`. En el bowl es un tercer tipo de ingrediente, con su pestaña (visible solo si el menú trae alguna valoración). `canFinalize` pasa a ser «al menos una base o una valoración»: un acompañamiento sigue necesitando una base. El servidor aplica la misma regla al recibir la orden.
+- **Todo servicio del menú se ofrece.** Antes, un servicio de Gestión sin `ref` en `ingredientes.json` no aparecía y nadie se enteraba. Ahora `applyMenu` le crea una tarjeta genérica con `ref` igual al id del servicio, así que la orden llega a Gestión como cualquier otra.
+- **Programaciones.** `ingredientes.json` ya trae las tarjetas HealthCrossfit y HealthHyrox, enlazadas a `programacion-crossfit` y `programacion-hyrox`. Aparecen cuando esos servicios existan en el menú de Gestión, que ahora da ids legibles a los servicios nuevos a partir del nombre.
+- **Ajustes al revisar en Gestión.** En «Planes del bowl» se pueden añadir o quitar servicios antes de ingresar. La orden original no cambia: los servicios revisados se guardan en la revisión local (`services`) y el programa queda con la nota «Servicios ajustados en Gestión al revisar». Con servicios cambiados no se ofrece «respetar lo cotizado».
+- **Orden de despliegue.** Primero el bowl y después «Publicar menú» desde la Gestión nueva. Un bowl anterior rechaza el menú con valoraciones con el mensaje «category debe ser base o topping» y conserva el menú vigente.
+- La lista de ingredientes tiene scroll propio. Cuando quedan tarjetas debajo, un botón lo avisa («Hay N ingredientes más abajo») y baja la lista.
+- La sesión se valida con el mismo reloj con el que se crea (`now` de `handle`). En producción no cambia nada; las pruebas, que fijan la fecha, dejaron de fallar al día siguiente de escribirse.

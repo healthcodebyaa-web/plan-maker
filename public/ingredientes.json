@@ -56,6 +56,42 @@
             "ref": "nutricion"
         },
         {
+            "id": "programacion-crossfit",
+            "type": "base",
+            "name": "HealthCrossfit",
+            "description": "La programación de CrossFit que nuestro equipo hace para ti.",
+            "price": 69900,
+            "billing": "monthly",
+            "color": "#7aa9f7",
+            "icon": "calendar",
+            "enabled": true,
+            "ref": "programacion-crossfit"
+        },
+        {
+            "id": "programacion-hyrox",
+            "type": "base",
+            "name": "HealthHyrox",
+            "description": "La programación de HYROX que nuestro equipo hace para ti.",
+            "price": 69900,
+            "billing": "monthly",
+            "color": "#96c2e8",
+            "icon": "calendar",
+            "enabled": true,
+            "ref": "programacion-hyrox"
+        },
+        {
+            "id": "valoracion",
+            "type": "valuation",
+            "name": "Valoración",
+            "description": "El primer paso: una valoración para conocer tu punto de partida.",
+            "price": 60000,
+            "billing": "package",
+            "color": "#c9b8f5",
+            "icon": "clipboard",
+            "enabled": true,
+            "ref": "valoracion"
+        },
+        {
             "id": "acompanamiento",
             "type": "topping",
             "name": "Acompañamiento de Entrenamiento Virtual",

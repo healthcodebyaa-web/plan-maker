@@ -113,6 +113,35 @@ test('los precios del bowl salen del menú y lo que no está en el menú no se o
   assert.equal(catalog.discounts.find(ticket => ticket.id === 'objetivo5').periodId, undefined);
 });
 
+test('todo servicio del menú se ofrece: con su tarjeta si ingredientes.json lo describe y con una genérica si no', () => {
+  const menu = validateMenu(structuredClone(exampleMenu));
+  const names = type => validateCatalog(applyMenu(rawCatalog, menu)).ingredients.filter(item => item.type === type).map(item => item.name);
+  assert.deepEqual(names('valuation'), ['Valoración']);
+  assert.deepEqual(names('base'), ['Health Training', 'Performance Training', 'Nutrición', 'HealthCrossfit', 'HealthHyrox']);
+
+  // Servicios creados en Gestión que el bowl no conoce: salen igual, con el nombre de Gestión.
+  menu.items.push({id: 'servicio-0123456789ab', name: 'Plan de movilidad', category: 'base', billing: 'monthly', price: 55000, requires_coach: false},
+    {id: 'capsulas', name: 'Charla grupal', category: 'topping', billing: 'package', price: 20000, requires_coach: false});
+  const catalog = validateCatalog(applyMenu(rawCatalog, menu));
+  const generic = catalog.ingredients.find(item => item.ref === 'servicio-0123456789ab');
+  assert.deepEqual([generic.id, generic.type, generic.name, generic.price, generic.billing], ['servicio-0123456789ab', 'base', 'Plan de movilidad', 55000, 'monthly']);
+  // El id del servicio choca con un ingrediente existente: la tarjeta genérica recibe otro id y conserva su ref.
+  const clash = catalog.ingredients.find(item => item.ref === 'capsulas');
+  assert.deepEqual([clash.id, clash.type, clash.name], ['capsulas-2', 'topping', 'Charla grupal']);
+
+  // Un ingrediente con enabled: false oculta su servicio en vez de dejarlo como genérico.
+  const hidden = structuredClone(rawCatalog);
+  hidden.ingredients.find(item => item.id === 'valoracion').enabled = false;
+  assert.equal(validateCatalog(applyMenu(hidden, menu)).ingredients.some(item => item.ref === 'valoracion'), false);
+
+  // Con el menú anterior (sin valoración ni programaciones) el bowl queda como estaba.
+  const old = validateMenu(structuredClone(exampleMenu));
+  old.items = old.items.filter(item => !['valoracion', 'programacion-crossfit', 'programacion-hyrox'].includes(item.id));
+  const before = validateCatalog(applyMenu(rawCatalog, old)).ingredients;
+  assert.deepEqual(before.filter(item => item.type !== 'topping').map(item => item.id), ['entrenamiento', 'performance-training', 'nutricion']);
+  assert.throws(() => validateMenu({...structuredClone(exampleMenu), items: [{...exampleMenu.items[0], category: 'otra'}]}), /category/);
+});
+
 test('una orden válida queda pendiente con refs, coaches y total recalculado; reenviarla no la duplica', async () => {
   const {call} = await setup();
   await call('POST', 'login', {body: {password: 'clave-de-prueba', name: 'Mariana'}});
@@ -134,6 +163,24 @@ test('una orden válida queda pendiente con refs, coaches y total recalculado; r
   assert.deepEqual(order.plan, {months: 3, start: '2026-12-20', ticket_id: 'trimestre10', notes: 'Prefiere la mañana.'});
   assert.deepEqual(order.quoted, {subtotal: 1219400, discount: 121940, total: 1097460, currency: 'COP'});
   assert.equal(order.person.phone, '300 123 4567');
+});
+
+test('una valoración sola y un servicio sin tarjeta propia se envían con su ref de Gestión', async () => {
+  const menu = structuredClone(exampleMenu);
+  menu.items.push({id: 'servicio-0123456789ab', name: 'Plan de movilidad', category: 'base', billing: 'monthly', price: 55000, requires_coach: false});
+  const {call} = await setup({menu});
+  await call('POST', 'login', {body: {password: 'clave-de-prueba', name: 'Mariana'}});
+  const alone = orderInput({plan: {months: 1}, selection: [{id: 'valoracion', coach_id: '2'}], quoted: {subtotal: 60000, discount: 0, total: 60000}});
+  assert.equal((await call('POST', 'orders', {body: alone})).status, 201);
+  const noCoach = orderInput({plan: {months: 1}, selection: [{id: 'valoracion', coach_id: null}], quoted: {subtotal: 60000, discount: 0, total: 60000}});
+  assert.match((await call('POST', 'orders', {body: noCoach})).body.error, /Asigna un coach a Valoración/);
+  const mixed = orderInput({plan: {months: 2}, selection: [{id: 'servicio-0123456789ab', coach_id: null}, {id: 'programacion-crossfit', coach_id: '1'}, {id: 'valoracion', coach_id: '2'}],
+    quoted: {subtotal: 309800, discount: 0, total: 309800}});
+  assert.equal((await call('POST', 'orders', {body: mixed})).status, 201);
+  const orders = (await call('GET', 'gestion/orders?status=pending', {auth: true})).body.orders;
+  assert.deepEqual(orders[0].items.map(item => [item.ref, item.name, item.billing, item.coach_id]), [['valoracion', 'Valoración', 'package', '2']]);
+  assert.deepEqual(orders[1].items.map(item => [item.ref, item.name, item.coach_id]),
+    [['servicio-0123456789ab', 'Plan de movilidad', null], ['programacion-crossfit', 'HealthCrossfit', '1'], ['valoracion', 'Valoración', '2']]);
 });
 
 test('se rechazan: total desactualizado, coach faltante o inexistente, ticket que no aplica, sin base, sin celular y otro origen', async () => {

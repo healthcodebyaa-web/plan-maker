@@ -132,6 +132,30 @@
       "billing": "monthly",
       "price": 90000,
       "requires_coach": true
+    },
+    {
+      "id": "valoracion",
+      "name": "Valoración",
+      "category": "valuation",
+      "billing": "package",
+      "price": 60000,
+      "requires_coach": true
+    },
+    {
+      "id": "programacion-crossfit",
+      "name": "Programación CrossFit",
+      "category": "base",
+      "billing": "monthly",
+      "price": 69900,
+      "requires_coach": true
+    },
+    {
+      "id": "programacion-hyrox",
+      "name": "Programación HYROX",
+      "category": "base",
+      "billing": "monthly",
+      "price": 69900,
+      "requires_coach": true
     }
   ],
   "tickets": [

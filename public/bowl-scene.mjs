@@ -359,6 +359,12 @@ function makeIcon(name, s) {
       stroke([[.45,-.73],[-.19,-.7],[-.67,-.23],[-.59,.43],[-.05,.76],[.58,.56],[.78,.15],[.25,.1],[-.05,-.24],[.04,-.64],[.45,-.73]]); break;
     case 'chart':
       stroke([[-.78,-.76],[-.78,.76],[.79,.76]]); stroke([[-.51,.42],[-.13,.05],[.16,.26],[.64,-.49]]); stroke([[.24,-.48],[.64,-.49],[.66,-.06]]); break;
+    case 'calendar':
+      bar(0,-.5,1.5,.13); bar(0,.78,1.5,.13); bar(-.69,.14,.13,1.4); bar(.69,.14,.13,1.4); bar(0,-.16,1.5,.1);
+      bar(-.36,-.7,.13,.36); bar(.36,-.7,.13,.36); dot(-.33,.3,.1); dot(.02,.3,.1); dot(.37,.3,.1); break;
+    case 'clipboard':
+      bar(0,-.56,1.2,.13); bar(0,.8,1.2,.13); bar(-.54,.12,.13,1.48); bar(.54,.12,.13,1.48); bar(0,-.72,.56,.3);
+      stroke([[-.27,.14],[-.07,.38],[.3,-.1]]); break;
     default:
       stroke([[0,-.85],[.23,-.2],[.85,0],[.23,.2],[0,.85],[-.23,.2],[-.85,0],[-.23,-.2],[0,-.85]]); dot(.69,-.64,.1); break;
   }
@@ -371,7 +377,7 @@ function createCanvasScene(container, onSelect) {
   canvas.setAttribute('aria-hidden', 'true'); canvas.style.cssText = 'display:block;width:100%;height:100%;cursor:pointer'; container.append(canvas);
   const ctx = canvas.getContext('2d');
   let items = [], drop = false, zones = [], disposed = false;
-  const icons = { dumbbell:'✚', leaf:'❧', heart:'♥', headset:'◉', coach:'●', moon:'☾', sparkles:'✦', chart:'↗' };
+  const icons = { dumbbell:'✚', leaf:'❧', heart:'♥', headset:'◉', coach:'●', moon:'☾', sparkles:'✦', chart:'↗', calendar:'▦', clipboard:'☑' };
   function draw() {
     if (disposed || !ctx) return;
     const rect = container.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 1.7);

@@ -9,6 +9,13 @@ export const MENU_VERSION = 1;
 const ITEM_ID = /^[a-z0-9][a-z0-9_-]{0,79}$/;
 const COACH_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const MONTHS_TO_PERIOD = new Map(PAYMENT_PERIODS.map(period => [period.months, period.id]));
+const CATEGORIES = ['base', 'topping', 'valuation'];
+// Presentación de un servicio del menú que ingredientes.json todavía no describe.
+const GENERIC = {
+  base: {color: '#5cc3e6', icon: 'sparkles'},
+  topping: {color: '#8fd8c6', icon: 'sparkles'},
+  valuation: {color: '#c9b8f5', icon: 'clipboard'},
+};
 
 function fail(message) { throw new Error(`Menú: ${message}`); }
 function label(value, name, limit) {
@@ -44,7 +51,7 @@ export function validateMenu(raw) {
   const items = unique(list(raw.items, 'items', 1, 200).map(item => {
     if (!item || typeof item !== 'object') fail('servicio no válido.');
     if (typeof item.id !== 'string' || !ITEM_ID.test(item.id)) fail(`id de servicio no válido: ${JSON.stringify(item.id)}.`);
-    if (!['base', 'topping'].includes(item.category)) fail(`${item.id}: category debe ser base o topping.`);
+    if (!CATEGORIES.includes(item.category)) fail(`${item.id}: category debe ser base, topping o valuation.`);
     if (!['monthly', 'package'].includes(item.billing)) fail(`${item.id}: billing debe ser monthly o package.`);
     if (typeof item.requires_coach !== 'boolean') fail(`${item.id}: requires_coach debe ser true o false.`);
     return {id: item.id, name: label(item.name, `${item.id}.name`, 150), category: item.category, billing: item.billing,
@@ -67,9 +74,16 @@ export function validateMenu(raw) {
   return {schema: MENU_SCHEMA, version: MENU_VERSION, revision, published_at: raw.published_at, currency: 'COP', items, tickets, coaches};
 }
 
+function genericDescription(item) {
+  if (item.category === 'valuation') return 'Una valoración para conocer tu punto de partida.';
+  return item.billing === 'monthly' ? 'Servicio mensual de HealthCode.' : 'Servicio de pago único de HealthCode.';
+}
+
 /**
  * Devuelve una copia de ingredientes.json con precios, cobro y tickets tomados del menú.
- * Un ingrediente u opción cuyo `ref` no está en el menú no se ofrece. El resultado se pasa a validateCatalog().
+ * Un ingrediente u opción cuyo `ref` no está en el menú no se ofrece. Al revés, todo servicio del menú se ofrece:
+ * si ningún ingrediente lo referencia (ni siquiera uno con enabled: false, que sirve para ocultarlo), sale con una
+ * tarjeta genérica que usa el nombre de Gestión. El resultado se pasa a validateCatalog().
  */
 export function applyMenu(rawCatalog, menu) {
   const items = new Map(menu.items.map(item => [item.id, item]));
@@ -89,7 +103,22 @@ export function applyMenu(rawCatalog, menu) {
       ingredients.push({...ingredient, price: item.price, billing: item.billing});
     }
   }
-  if (!ingredients.length) throw new Error('Ningún servicio del bowl coincide con el menú publicado por Gestión. Revisa los "ref" de ingredientes.json.');
+  const described = new Set(), taken = new Set();
+  for (const ingredient of rawCatalog.ingredients || []) {
+    if (!ingredient || typeof ingredient !== 'object') continue;
+    taken.add(ingredient.id);
+    if (Array.isArray(ingredient.options)) ingredient.options.forEach(option => described.add(option?.ref));
+    else described.add(ingredient.ref);
+  }
+  for (const item of menu.items) {
+    if (described.has(item.id)) continue;
+    let id = item.id.slice(0, 64);
+    for (let n = 2; taken.has(id); n++) id = `${item.id.slice(0, 64 - String(n).length - 1)}-${n}`;
+    taken.add(id);
+    ingredients.push({id, ref: item.id, type: item.category, name: item.name.slice(0, 80), description: genericDescription(item),
+      price: item.price, billing: item.billing, ...GENERIC[item.category], enabled: true});
+  }
+  if (!ingredients.length) throw new Error('El menú publicado por Gestión no tiene servicios para el bowl.');
   const tickets = new Map(menu.tickets.map(ticket => [ticket.id, ticket]));
   const discounts = (rawCatalog.discounts || []).filter(discount => discount?.enabled !== false && tickets.has(discount.id)).map(discount => {
     const ticket = tickets.get(discount.id);

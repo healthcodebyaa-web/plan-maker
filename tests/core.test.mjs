@@ -26,6 +26,14 @@ test('quitar un ingrediente recalcula; toppings solos requieren una base',()=>{
   s=removeIngredient(s,'entreno');assert.equal(calculatePlan(c,s).total,90000);assert.equal(calculatePlan(c,s).canFinalize,false);
   assert.deepEqual(removeIngredient(s,'coach'),[]);
 });
+test('una valoración se puede llevar sola o con el plan; un acompañamiento sigue necesitando una base',()=>{
+  const raw=catalog();raw.ingredients.push({id:'valoracion',type:'valuation',name:'Valoración',description:'Punto de partida',price:60000,billing:'package',color:'#c9b8f5',icon:'clipboard'});
+  const c=validateCatalog(raw);let s=addIngredient(c,[],'valoracion');let p=calculatePlan(c,s,null,'quarterly');
+  assert.equal(p.canFinalize,true);assert.equal(p.total,60000);assert.deepEqual([p.baseCount,p.toppingCount,p.valuationCount],[0,0,1]);
+  s=addIngredient(c,addIngredient(c,s,'entreno'),'coach');p=calculatePlan(c,s);
+  assert.equal(p.total,330000);assert.deepEqual([p.baseCount,p.toppingCount,p.valuationCount],[1,1,1]);
+  assert.equal(calculatePlan(c,addIngredient(c,[],'coach')).canFinalize,false);
+});
 test('una base nueva añadida al JSON funciona sin cambiar código',()=>{
   const raw=catalog();raw.ingredients.push({id:'descanso',type:'base',name:'Descanso',description:'Hábitos de sueño',details:[],price:50000,billing:'monthly',color:'#aaccee',icon:'moon'});
   const c=validateCatalog(raw);const p=calculatePlan(c,addIngredient(c,[],'descanso'));assert.equal(p.total,50000);assert.equal(p.baseCount,1);assert.equal(p.lines[0].name,'Descanso');
