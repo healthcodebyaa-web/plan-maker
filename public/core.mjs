@@ -10,6 +10,16 @@ export const PAYMENT_PERIODS = Object.freeze([
   {id:'semiannual',label:'Semestral',months:6}
 ].map(Object.freeze));
 export const PAYMENT_INSTRUCTIONS = 'Estos son los datos para realizar tu pago. Una vez tengas el comprobante de pago, envíalo a tu grupo de WhatsApp etiquetando a tu coach.';
+// Tasa fija asumida para todo: 1 USD = 3.000 COP. Cada precio se muestra en pesos y en dólares; la tasa no se muestra.
+export const COP_PER_USD = 3000;
+// Los dólares siempre son valores cerrados: múltiplos de 5, redondeados hacia arriba.
+export const USD_STEP = 5;
+// Cupón personalizado: un porcentaje que define quien arma el bowl. No sale del menú ni depende de la duración.
+export const CUSTOM_DISCOUNT_ID = 'personalizado';
+export function customDiscount(percent) {
+  if (!Number.isSafeInteger(percent) || percent < 1 || percent > 100) throw new Error('El cupón personalizado debe ser un porcentaje entero entre 1 y 100.');
+  return {id: CUSTOM_DISCOUNT_ID, name: `Cupón personalizado · ${percent}%`, description: '', kind: 'percent', value: percent, minSubtotal: 0, enabled: true, custom: true};
+}
 export function selectionKey(entry) { return `${entry.id}${entry.variantId ? ':' + entry.variantId : ''}`; }
 
 function requireText(value, name, limit, optional = false) {
@@ -134,7 +144,8 @@ export function addIngredient(catalog, selection, id, variantId) {
 
 export function removeIngredient(selection, id, variantId) { return selection.filter(entry => entry.id !== id || (variantId !== undefined && entry.variantId !== variantId)).map(entry => ({...entry})); }
 
-export function calculatePlan(catalog, selection, discountId = null, periodId = 'monthly') {
+/** discountChoice: null, el id de un ticket del catálogo o {percent} para un cupón personalizado. */
+export function calculatePlan(catalog, selection, discountChoice = null, periodId = 'monthly') {
   const period=PAYMENT_PERIODS.find(period=>period.id===periodId);
   if(!period)throw new Error('El período de pago no es válido.');
   if (!Array.isArray(selection) || selection.length > 100) throw new Error('Selección no válida.');
@@ -149,7 +160,8 @@ export function calculatePlan(catalog, selection, discountId = null, periodId = 
     const variant = item.options?.find(option => option.id === entry.variantId);
     if ((item.options && !variant) || (!item.options && entry.variantId !== undefined)) throw new Error('La selección contiene una opción no válida.');
     const unitPrice=variant ? variant.price : item.price, billing=variant ? variant.billing : item.billing;
-    return {...item, price: unitPrice, billing, lineTotal:unitPrice*(billing==='monthly'?period.months:1),
+    const times=billing==='monthly'?period.months:1, unitUSD=toUSD(unitPrice);
+    return {...item, price: unitPrice, billing, lineTotal:unitPrice*times, usdPrice: unitUSD, usdLineTotal: unitUSD*times,
       variantId: variant?.id, variantName: variant?.name, ref: variant ? variant.ref : item.ref};
   });
   const recurringTotal = lines.filter(line => line.billing === 'monthly').reduce((sum, line) => sum + line.price, 0);
@@ -159,14 +171,25 @@ export function calculatePlan(catalog, selection, discountId = null, periodId = 
   const periodTotal = recurringTotal * period.months;
   const subtotal = periodTotal + packageTotal;
   let discount = null, discountTotal = 0;
-  if (discountId !== null) {
-    const ticket=catalog.discounts?.find(ticket=>ticket.id===discountId&&ticket.enabled);
+  if (discountChoice !== null) {
+    const ticket=typeof discountChoice==='object'?customDiscount(discountChoice.percent):catalog.discounts?.find(ticket=>ticket.id===discountChoice&&ticket.enabled);
     if(!ticket)throw new Error('Este ticket de descuento no está disponible.');
     const periodEligible=!ticket.periodId||ticket.periodId===period.id;
     discount={...ticket,periodEligible,eligible:periodEligible&&subtotal>=ticket.minSubtotal&&subtotal>0};
     if(discount.eligible)discountTotal=Math.min(subtotal,ticket.kind==='percent'?Math.round(subtotal*ticket.value/100):ticket.value);
   }
-  return {lines, recurringTotal, periodTotal, period, packageTotal, subtotal, discount, discountTotal, total: subtotal - discountTotal,
+  const total = subtotal - discountTotal;
+  // Los dólares se suman desde el precio en dólares de cada servicio, así el reporte siempre cuadra: líneas, subtotales y total.
+  const usdOf = billing => lines.filter(line => line.billing === billing).reduce((sum, line) => sum + line.usdLineTotal, 0);
+  const usdPeriodTotal = usdOf('monthly'), usdPackageTotal = usdOf('package'), usdSubtotal = usdPeriodTotal + usdPackageTotal;
+  let usdDiscount = 0;
+  if (discountTotal) {
+    // El descuento resta: se redondea hacia abajo al múltiplo de USD_STEP, para que el total suba y siga siendo un valor cerrado.
+    const steps = discount.kind === 'percent' ? usdSubtotal * discount.value / (100 * USD_STEP) : discount.value / (COP_PER_USD * USD_STEP);
+    usdDiscount = total === 0 ? usdSubtotal : Math.min(usdSubtotal, Math.floor(steps) * USD_STEP);
+  }
+  const usd = {periodTotal: usdPeriodTotal, packageTotal: usdPackageTotal, subtotal: usdSubtotal, discountTotal: usdDiscount, total: usdSubtotal - usdDiscount};
+  return {lines, recurringTotal, periodTotal, period, packageTotal, subtotal, discount, discountTotal, total, usd,
     baseCount, valuationCount, toppingCount: lines.length - baseCount - valuationCount,
     // Un acompañamiento necesita una base; una valoración se puede enviar sola.
     canFinalize: baseCount > 0 || valuationCount > 0, currency: catalog.currency};
@@ -174,4 +197,18 @@ export function calculatePlan(catalog, selection, discountId = null, periodId = 
 
 export function formatMoney(catalog, amount) {
   return new Intl.NumberFormat(catalog.locale, {style: 'currency', currency: catalog.currency, maximumFractionDigits: 0}).format(amount);
+}
+
+/**
+ * Pesos a dólares: tasa fija y siempre hacia arriba, hasta el siguiente múltiplo de USD_STEP (179.900 → 59,97 → 60; 199.900 → 66,63 → 70).
+ * Un descuento es un valor que resta, así que se redondea hacia abajo (40.000 de descuento → 13,33 → 10): el precio nunca baja por el redondeo.
+ */
+export function toUSD(amount, {discount = false} = {}) {
+  const steps = amount / (COP_PER_USD * USD_STEP);
+  return (discount ? Math.floor(steps) : Math.ceil(steps)) * USD_STEP;
+}
+
+/** Da formato a un valor que ya está en dólares (ver toUSD y plan.usd). */
+export function formatUSD(catalog, amount) {
+  return new Intl.NumberFormat(catalog.locale, {style: 'currency', currency: 'USD', maximumFractionDigits: 0}).format(amount);
 }

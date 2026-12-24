@@ -36,7 +36,7 @@
         <button id="more-ingredients" class="more-ingredients" type="button" hidden><span id="more-ingredients-label"></span> <span aria-hidden="true">↓</span></button>
         <div class="catalog-bottom"><span aria-hidden="true">↗</span><p>Arrastra un ingrediente al bowl<br>o pulsa <strong>Añadir</strong>.</p></div>
         <button id="next-category" class="next-category" type="button">Explorar acompañamientos <span aria-hidden="true">→</span></button>
-        <section id="discount-tray" class="discount-tray" aria-labelledby="discounts-title" hidden><div class="discount-tray-heading"><h3 id="discounts-title">Un pequeño impulso.</h3><span>DESCUENTOS</span></div><p>Arrastra un ticket al resumen o pulsa Aplicar.</p><div id="discount-tickets" class="discount-tickets"></div></section>
+        <section id="discount-tray" class="discount-tray" aria-labelledby="discounts-title" hidden><div class="discount-tray-heading"><h3 id="discounts-title">Un pequeño impulso.</h3><span>DESCUENTOS</span></div><p>Arrastra un ticket al resumen o pulsa Aplicar. Con el cupón personalizado, tú defines el porcentaje.</p><div id="discount-tickets" class="discount-tickets"></div></section>
       </section>
 
       <section class="bowl-panel" aria-labelledby="bowl-title">
@@ -61,7 +61,7 @@
         <div class="period-selector"><p id="period-title">¿Por cuánto tiempo?</p><div id="payment-periods" class="payment-periods" role="group" aria-labelledby="period-title"></div><small>Los paquetes se cobran una sola vez.</small></div>
         <div id="discount-dropzone" class="discount-dropzone" hidden><span class="ticket-symbol" aria-hidden="true">♧</span><div><span id="discount-label">Un ticket para tu bowl</span><small id="discount-detail">Arrástralo aquí y dale un impulso a tu plan.</small></div><button type="button" id="remove-discount" aria-label="Quitar ticket de descuento" hidden>×</button></div>
         <div class="price-breakdown" id="price-breakdown" hidden><div><span id="recurring-period-label">Servicios · 1 mes</span><span id="monthly-total"></span></div><div><span>Paquetes de pago único</span><span id="package-total"></span></div><div id="discount-breakdown" class="discount-breakdown" hidden><span>Descuento pago inicial</span><span id="discount-total"></span></div></div>
-        <div class="total-block"><div class="total-label"><span>Total a pagar</span><span id="currency-label">COP</span></div><div class="total-price" id="total-price">$ 0</div><p id="total-explanation">Incluye un mes de servicios y los paquetes elegidos.</p></div>
+        <div class="total-block"><div class="total-label"><span>Total a pagar</span><span id="currency-label">COP</span></div><div class="total-price" id="total-price">$ 0</div><div class="total-usd"><span id="total-usd">US$ 0</span><span class="currency-chip">USD</span></div><p id="total-explanation">Incluye un mes de servicios y los paquetes elegidos.</p></div>
         <p class="pricing-notice" id="pricing-notice"></p>
         <button type="button" class="primary-button checkout-button" id="checkout" disabled><span>Ver reporte de pago</span><span aria-hidden="true">↗</span></button>
         <p class="pdf-hint"><span aria-hidden="true">▤</span> Servicios y datos de pago en PDF</p>
@@ -72,7 +72,7 @@
     <footer class="page-footer"><span>HEALTH<span class="cyan">CODE</span><span class="footer-separator"> / </span>Conócete. Empieza a cuidarte.</span><span>Diseña un proceso que se sienta tuyo.</span></footer>
   </main>
 
-  <div class="mobile-total"><div><span>Total a pagar</span><strong id="mobile-total">$ 0</strong></div><button type="button" id="mobile-review">Ver mi plan <span aria-hidden="true">↑</span></button></div>
+  <div class="mobile-total"><div><span>Total a pagar</span><strong id="mobile-total">$ 0</strong><small id="mobile-total-usd">US$ 0</small></div><button type="button" id="mobile-review">Ver mi plan <span aria-hidden="true">↑</span></button></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="drag-ghost" class="drag-ghost" hidden aria-hidden="true"></div>
 

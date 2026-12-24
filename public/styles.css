@@ -90,3 +90,26 @@
 .more-ingredients{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:9px 10px;border:1px dashed #3b7386;border-radius:10px;background:#0b3340;color:#9ad5ec;font-size:11px;font-weight:700}
 .more-ingredients:hover{border-color:#5ea9c2;color:#d2eef8}
 @media(max-width:1190px) and (min-width:901px){.catalog-tabs.three button{padding-left:4px;padding-right:4px}.catalog-tabs.three button>span{display:none}}
+
+/* Precios en pesos y en dólares, y el cupón personalizado. */
+.money,.summary-price .billing{white-space:nowrap}.usd{font-variant-numeric:tabular-nums}
+.card-price .usd{display:block;font-size:10px;line-height:1.5;color:#9fd0e2}
+.summary-price .usd::before,.price-breakdown .usd::before{content:' · '}
+.summary-price .usd,.price-breakdown .usd{color:#7fa9b9}.price-breakdown>div>span:last-child{text-align:right;flex-shrink:0}
+.discount-breakdown .usd{color:#7fc7b3}
+.total-usd{display:flex;align-items:center;gap:8px;font-family:var(--heading);font-weight:700;font-size:clamp(15px,1.3vw,19px);letter-spacing:-.4px;line-height:1.4;color:#b9e4f4}
+.currency-chip{font-family:Lato,Arial,sans-serif;font-weight:400;font-size:9px;letter-spacing:0;color:#7ea5b5;border:1px solid #3b6573;border-radius:4px;padding:1px 5px}
+.ticket-value .usd{display:block;font-family:Lato,Arial,sans-serif;font-size:8px;letter-spacing:0;color:#92c0bc;margin-top:2px}
+.discount-ticket.custom-ticket{grid-template-columns:max-content minmax(0,1fr) auto}
+.ticket-percent{display:flex;align-items:center;justify-content:center;gap:2px;cursor:text;padding-left:4px}
+.ticket-percent input{width:2.7em;min-width:0;padding:4px 2px;border:1px solid #528d8b;border-radius:5px;background:#0b3038;color:#d6fff4;font:inherit;letter-spacing:0;text-align:center;appearance:textfield;-moz-appearance:textfield}
+.ticket-percent input::-webkit-outer-spin-button,.ticket-percent input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ticket-percent input::placeholder{color:#5f9692}.ticket-percent input:focus-visible{outline-width:2px;outline-offset:0}
+.detail-price .money,.detail-price .cop{font-size:inherit;color:inherit;font-weight:inherit}
+.detail-price .money{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;white-space:normal}.detail-price .usd{font-size:14px;font-weight:700;color:#a9d3e2}
+.detail-price{gap:12px}.detail-price-note{text-align:right}
+.capsule-option .money,.checkout-line .money{display:flex;flex-direction:column;align-items:flex-end}
+.capsule-option .usd,.checkout-line .usd{font-size:10px;font-weight:400;color:#9cc3d1}
+.checkout-total strong{display:flex;flex-direction:column;align-items:flex-end}.checkout-total .usd{font-size:14px;color:#b9e4f4}
+.mobile-total small{font-size:11px;color:#9cc3d1;font-variant-numeric:tabular-nums}
+@media(max-width:580px){.card-price .usd{display:inline;margin-left:6px;font-size:11px}.card-price small{display:block;margin-left:0}.ticket-value .usd{font-size:9px}.total-usd{font-size:19px}}

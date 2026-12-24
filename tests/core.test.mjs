@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {validateCatalog,addIngredient,removeIngredient,calculatePlan,buildPresetSelection} from '../public/core.mjs';
+import {validateCatalog,addIngredient,removeIngredient,calculatePlan,buildPresetSelection,customDiscount,toUSD,formatUSD,formatMoney,COP_PER_USD} from '../public/core.mjs';
 
 const catalog = () => ({schemaVersion:1,currency:'COP',locale:'es-CO',brand:{name:'HEALTHCODE'},pricingNotice:'Precios ilustrativos',ingredients:[
   {id:'entreno',type:'base',name:'Entrenamiento',description:'Plan personal',details:['Rutina'],price:180000,billing:'monthly',color:'#32b3f2',icon:'dumbbell'},
@@ -144,4 +144,64 @@ test('los cinco tickets del catálogo producen los descuentos solicitados',async
     ['bimestre5','bimonthly',284810],['trimestre10','quarterly',404730],
     ['semestre15','semiannual',764490],['valoracion-inicial','monthly',119900],['objetivo5','monthly',142405]
   ])assert.equal(calculatePlan(c,s,ticket,period).total,total);
+});
+
+test('cupón personalizado: un porcentaje libre que vale con cualquier duración y no depende del menú',()=>{
+  const c=validateCatalog(catalog()),s=addIngredient(c,addIngredient(c,[],'entreno'),'coach');
+  for(const [period,subtotal] of [['monthly',270000],['bimonthly',450000],['quarterly',630000],['semiannual',1170000]]){
+    const p=calculatePlan(c,s,{percent:12},period);
+    assert.equal(p.subtotal,subtotal);assert.equal(p.discount.eligible,true);assert.equal(p.discount.custom,true);
+    assert.equal(p.discountTotal,Math.round(subtotal*12/100));assert.equal(p.total,subtotal-p.discountTotal);
+  }
+  const p=calculatePlan(c,s,{percent:7},'quarterly');
+  assert.equal(p.discount.name,'Cupón personalizado · 7%');assert.equal(p.discountTotal,44100);assert.equal(p.total,585900);
+  assert.equal(calculatePlan(c,s,{percent:100}).total,0);
+  // Sin nada que cobrar queda pendiente, igual que un ticket.
+  assert.equal(calculatePlan(c,[],{percent:10}).discount.eligible,false);
+});
+test('cupón personalizado: solo acepta porcentajes enteros de 1 a 100',()=>{
+  const c=validateCatalog(catalog()),s=addIngredient(c,[],'entreno');
+  for(const percent of [0,-5,101,12.5,'12',NaN,null,undefined]){
+    assert.throws(()=>customDiscount(percent),/entre 1 y 100/);assert.throws(()=>calculatePlan(c,s,{percent}),/entre 1 y 100/);
+  }
+  assert.deepEqual([customDiscount(1).value,customDiscount(100).value],[1,100]);
+});
+test('dólares: tasa fija de 3.000 y siempre valores cerrados, múltiplos de 5 hacia arriba',()=>{
+  assert.equal(COP_PER_USD,3000);
+  for(const [cop,usd] of [[0,0],[1,5],[15000,5],[15001,10],[30000,10],[60000,20],[75000,25],[149900,50],[179900,60],[199900,70],[200000,70],[459900,155]]){
+    assert.equal(toUSD(cop),usd,String(cop));assert.equal(toUSD(cop)%5,0);assert.ok(toUSD(cop)*COP_PER_USD>=cop);
+  }
+  // Un descuento resta: se redondea hacia abajo, para que el precio nunca baje por el redondeo.
+  for(const [cop,usd] of [[0,0],[14999,0],[15000,5],[30000,10],[40000,10],[142728,45]])assert.equal(toUSD(cop,{discount:true}),usd,String(cop));
+  const c=validateCatalog(catalog());
+  assert.equal(formatUSD(c,50).replace(/\u00a0/g,' '),'US$ 50');
+  assert.equal(formatUSD(c,1235).replace(/\u00a0/g,' '),'US$ 1.235');
+  assert.equal(formatMoney(c,149900).replace(/\u00a0/g,' '),'$ 149.900');
+});
+test('el plan trae cada servicio y cada total en dólares, y el reporte en dólares cuadra',()=>{
+  const raw=catalog();raw.discounts=[{id:'bono',name:'Bono',kind:'fixed',value:40000},{id:'todo',name:'Todo',kind:'fixed',value:999999}];
+  const c=validateCatalog(raw),s=addIngredient(c,addIngredient(c,[],'entreno'),'coach');
+  // 180.000 al mes → US$ 60; paquete de 90.000 → US$ 30. Trimestral: 3 × 60 + 30.
+  let p=calculatePlan(c,s,null,'quarterly');
+  assert.deepEqual(p.lines.map(line=>[line.usdPrice,line.usdLineTotal]),[[60,180],[30,30]]);
+  assert.deepEqual(p.usd,{periodTotal:180,packageTotal:30,subtotal:210,discountTotal:0,total:210});
+  // 12% de 210 = 25,2: el descuento baja a 25 y el total sube a 185.
+  p=calculatePlan(c,s,{percent:12},'quarterly');assert.deepEqual([p.usd.discountTotal,p.usd.total],[25,185]);
+  // Ticket fijo de 40.000 → 13,33 → 10.
+  p=calculatePlan(c,s,'bono','quarterly');assert.deepEqual([p.usd.discountTotal,p.usd.total],[10,200]);
+  // Si en pesos queda en cero, en dólares también.
+  for(const choice of ['todo',{percent:100}]){p=calculatePlan(c,s,choice,'quarterly');assert.deepEqual([p.total,p.usd.discountTotal,p.usd.total],[0,210,0]);}
+  // Un ticket que no aplica no descuenta en ninguna moneda.
+  const pending=validateCatalog({...catalog(),discounts:[{id:'bim',name:'Bim',kind:'percent',value:5,periodId:'bimonthly'}]});
+  p=calculatePlan(pending,s,'bim','quarterly');assert.deepEqual([p.discountTotal,p.usd.discountTotal,p.usd.total],[0,0,210]);
+});
+test('en dólares todo es múltiplo de 5, suma exacto y nunca queda por debajo del valor en pesos',()=>{
+  const c=validateCatalog(catalog()),s=addIngredient(c,addIngredient(c,[],'entreno'),'coach','presencial-4');
+  for(const period of ['monthly','bimonthly','quarterly','semiannual'])for(let percent=1;percent<=100;percent++){
+    const p=calculatePlan(c,s,{percent},period),u=p.usd,label=`${period} ${percent}%`;
+    assert.equal(p.lines.reduce((sum,line)=>sum+line.usdLineTotal,0),u.subtotal,label);
+    assert.equal(u.periodTotal+u.packageTotal,u.subtotal,label);assert.equal(u.subtotal-u.discountTotal,u.total,label);
+    for(const value of Object.values(u))assert.equal(value%5,0,label);
+    assert.ok(u.total*COP_PER_USD>=p.total-1,label);assert.equal(u.total===0,p.total===0,label);
+  }
 });

@@ -1,5 +1,5 @@
 /* Local PDF export. jsPDF is supplied by vendor/jspdf.umd.min.js. */
-import {PAYMENT_INSTRUCTIONS} from './core.mjs';
+import {PAYMENT_INSTRUCTIONS,formatUSD,toUSD} from './core.mjs';
 const COLORS = {
   navy: '#022530', cyan: '#32b3f2', ink: '#173740', muted: '#647C84',
   line: '#DFE9EB', pale: '#F2F8FA', white: '#FFFFFF',
@@ -70,6 +70,9 @@ export async function createPlanPDF({catalog={},summary,customer='',notes='',ref
   const now=new Date(),reference=orderReference?`Código ${asText(orderReference)}`:makeReference(now),brand=asText(catalog.brand?.name||'HEALTHCODE');
   const customerName=asText(customer).trim().replace(/\s+/g,' '),currency=summary.currency||catalog.currency||'COP';
   const money=value=>new Intl.NumberFormat(catalog.locale||'es-CO',{style:'currency',currency,maximumFractionDigits:0}).format(Number(value)||0).replace(/\u00a0/g,' ');
+  // Cada valor sale también en dólares cerrados. Los calcula calculatePlan (líneas y summary.usd); la tasa no se imprime.
+  const usd=value=>formatUSD({locale:catalog.locale||'es-CO'},Number(value)||0).replace(/\u00a0/g,' ');
+  const dollars=summary.usd||{};
   const dateLabel=new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'long',year:'numeric'}).format(now);
   const period=summary.period||{label:'Mensual',months:1};
   const monthLabel=`${period.months} ${period.months===1?'mes':'meses'}`;
@@ -102,7 +105,7 @@ export async function createPlanPDF({catalog={},summary,customer='',notes='',ref
   function tableHeader(){
     doc.setFillColor(...rgb(COLORS.pale));doc.roundedRect(left,y,width,9,1.5,1.5,'F');
     text('SERVICIO / MODALIDAD',left+4,y+6,{size:7.5,weight:'bold',color:COLORS.muted});
-    text(`IMPORTE · ${currency}`,right-4,y+6,{size:7.5,weight:'bold',color:COLORS.muted,align:'right'});y+=13;
+    text(`IMPORTE · ${currency} / USD`,right-4,y+6,{size:7.5,weight:'bold',color:COLORS.muted,align:'right'});y+=13;
   }
   header();
   text('Reporte de pago',left,y+3,{size:24,weight:'bold',color:COLORS.navy,heading:true});y+=11;
@@ -115,7 +118,7 @@ export async function createPlanPDF({catalog={},summary,customer='',notes='',ref
   tableHeader();
   summary.lines.forEach(item=>{
     const nameLines=lines(item.name,width-57,10,'bold');
-    const detail=[item.variantName,item.billing==='monthly'?`${monthLabel} x ${money(item.price)} / mes`:'Pago único'].filter(Boolean).join(' · ');
+    const detail=[item.variantName,item.billing==='monthly'?`${monthLabel} x ${money(item.price)} (${usd(item.usdPrice??toUSD(item.price))}) / mes`:'Pago único'].filter(Boolean).join(' · ');
     const detailLines=lines(detail,width-57,8.5);
     const height=nameLines.length*4.8+detailLines.length*4.2+6;
     if(y+height>PAGE.bottom){newPage();tableHeader();}
@@ -123,6 +126,7 @@ export async function createPlanPDF({catalog={},summary,customer='',notes='',ref
     const amount=item.lineTotal??item.price*(item.billing==='monthly'?period.months:1);
     let amountSize=10;while(lines(money(amount),47,amountSize,'bold').length>1&&amountSize>7)amountSize-=.5;
     text(money(amount),right-4,y,{size:amountSize,weight:'bold',align:'right'});
+    text(usd(item.usdLineTotal??toUSD(amount)),right-4,y+4.8,{size:8.5,color:COLORS.muted,align:'right'});
     const detailY=y+nameLines.length*4.8;
     detailLines.forEach((line,index)=>text(line,left+4,detailY+index*4.2,{size:8.5,color:COLORS.muted}));
     y+=height;doc.setDrawColor(...rgb(COLORS.line));doc.line(left,y-4,right,y-4);
@@ -130,28 +134,35 @@ export async function createPlanPDF({catalog={},summary,customer='',notes='',ref
   y+=1;
   const discountTotal=Number(summary.discountTotal)||0;
   const discountLines=discountTotal?lines(`Descuento · ${summary.discount?.name||'Ticket'}`,105,8.5):[];
-  const totalsHeight=39+(discountTotal?Math.max(7,discountLines.length*4.2):0);
+  const totalsHeight=44+(discountTotal?Math.max(7,discountLines.length*4.2):0);
   ensure(totalsHeight+5);
   doc.setFillColor(...rgb(COLORS.navy));doc.roundedRect(left,y,width,totalsHeight,3,3,'F');
+  // Dos columnas alineadas a la derecha: pesos y dólares.
+  const copX=right-40,usdX=right-7;
+  const amounts=(value,valueUSD,baseline,color,sign='')=>{
+    text(sign+money(value),copX,baseline,{size:9,color,align:'right'});
+    text(sign+usd(valueUSD),usdX,baseline,{size:9,color,align:'right'});
+  };
   text(`Servicios recurrentes · ${monthLabel}`,left+7,y+8,{size:8.5,color:'#BCD9E3'});
-  text(money(summary.periodTotal??summary.recurringTotal*period.months),right-7,y+8,{size:9,color:COLORS.white,align:'right'});
+  amounts(summary.periodTotal??summary.recurringTotal*period.months,dollars.periodTotal,y+8,COLORS.white);
   text('Paquetes · pago único',left+7,y+15,{size:8.5,color:'#BCD9E3'});
-  text(money(summary.packageTotal),right-7,y+15,{size:9,color:COLORS.white,align:'right'});
+  amounts(summary.packageTotal,dollars.packageTotal,y+15,COLORS.white);
   if(discountTotal){
     discountLines.forEach((line,index)=>text(line,left+7,y+22+index*4.2,{size:8.5,color:'#9FE9CF'}));
-    text(`- ${money(discountTotal)}`,right-7,y+22,{size:9,color:'#9FE9CF',align:'right'});
+    amounts(discountTotal,dollars.discountTotal,y+22,'#9FE9CF','- ');
   }
-  doc.setDrawColor(61,94,105);doc.line(left+7,y+totalsHeight-18,right-7,y+totalsHeight-18);
-  text('TOTAL A PAGAR',left+7,y+totalsHeight-8,{size:9,weight:'bold',color:'#A6E2F6'});
+  doc.setDrawColor(61,94,105);doc.line(left+7,y+totalsHeight-23,right-7,y+totalsHeight-23);
+  text('TOTAL A PAGAR',left+7,y+totalsHeight-13.5,{size:9,weight:'bold',color:'#A6E2F6'});
   const totalValue=`${money(summary.total)} ${currency}`;
   let totalSize=19;while(lines(totalValue,100,totalSize,'bold').length>1&&totalSize>9)totalSize-=.5;
-  text(totalValue,right-7,y+totalsHeight-7,{size:totalSize,weight:'bold',color:COLORS.white,align:'right'});
-  y+=totalsHeight+7;
+  text(totalValue,right-7,y+totalsHeight-12.5,{size:totalSize,weight:'bold',color:COLORS.white,align:'right'});
+  text(`${usd(dollars.total)} USD`,right-7,y+totalsHeight-5,{size:12,weight:'bold',color:'#A6E2F6',align:'right'});
+  y+=totalsHeight+6;
 
   const keyLines=lines(asText(catalog.llave).trim().replace(/\s+/g,' ')||'Solicita la llave de pago a tu coach.',width-64,11,'bold');
   const instructionLines=lines(orderReference?`${PAYMENT_INSTRUCTIONS} Menciona el código ${asText(orderReference)}.`:PAYMENT_INSTRUCTIONS,width-14,9);
   const topHeight=Math.max(26,14+keyLines.length*5);
-  const paymentHeight=topHeight+instructionLines.length*4.5+11;
+  const paymentHeight=topHeight+instructionLines.length*4.5+8;
   ensure(paymentHeight+3);
   const paymentY=y;
   doc.setFillColor(245,243,250);doc.roundedRect(left,paymentY,width,paymentHeight,3,3,'F');
@@ -163,7 +174,7 @@ export async function createPlanPDF({catalog={},summary,customer='',notes='',ref
   text('PAGA CON TU LLAVE BRE-B',left+53,paymentY+10,{size:7.5,weight:'bold',color:'#67557F'});
   keyLines.forEach((line,index)=>text(line,left+53,paymentY+17+index*5,{size:11,weight:'bold',color:COLORS.navy}));
   instructionLines.forEach((line,index)=>text(line,left+7,paymentY+topHeight+4+index*4.5,{size:9,color:'#4E4761'}));
-  y=paymentY+paymentHeight+7;
+  y=paymentY+paymentHeight+6;
   paragraph(`Período ${period.label.toLowerCase()}: ${monthLabel} de servicios. Los paquetes se incluyen una sola vez.${discountTotal?' El descuento se aplica una sola vez a este pago inicial.':''}`,{size:8,after:3,lineHeight:4});
   if(summary.discount?.eligible===false)paragraph(`Ticket ${summary.discount.name}: sin aplicar. No se cumplen las condiciones de duración o compra mínima.`,{size:8});
   if(asText(notes).trim()){

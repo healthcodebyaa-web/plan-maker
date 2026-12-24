@@ -160,9 +160,35 @@ test('una orden válida queda pendiente con refs, coaches y total recalculado; r
   assert.equal(order.created_by, 'Mariana');
   assert.deepEqual(order.items.map(item => [item.ref, item.coach_id]),
     [['entrenamiento', '1'], ['nutricion', '2'], ['virtual-4', '1'], ['capsula-fisiologia', null]]);
-  assert.deepEqual(order.plan, {months: 3, start: '2026-12-20', ticket_id: 'trimestre10', notes: 'Prefiere la mañana.'});
-  assert.deepEqual(order.quoted, {subtotal: 1219400, discount: 121940, total: 1097460, currency: 'COP'});
+  assert.deepEqual(order.plan, {months: 3, start: '2026-12-20', ticket_id: 'trimestre10', coupon_percent: null, notes: 'Prefiere la mañana.'});
+  // En dólares: 3 × 50 + 3 × 60 + 70 + 10 = 410; el 10% (41) baja a 40.
+  assert.deepEqual(order.quoted, {subtotal: 1219400, discount: 121940, total: 1097460, currency: 'COP', total_usd: 370});
   assert.equal(order.person.phone, '300 123 4567');
+  const mine = (await call('GET', 'orders')).body.orders[0];
+  assert.deepEqual([mine.total, mine.total_usd], [1097460, 370]);
+});
+
+test('cupón personalizado: la orden lleva el porcentaje, sin ticket, y el total se recalcula en el servidor', async () => {
+  const {call} = await setup();
+  await call('POST', 'login', {body: {password: 'clave-de-prueba', name: 'Mariana'}});
+  const send = (plan, quoted) => call('POST', 'orders', {body: orderInput({plan: {months: 3, start: '2026-12-20', notes: '', ...plan}, quoted})});
+  // 12% sobre 1.219.400 = 146.328, con una duración (trimestral) cuyo ticket sería de 10%.
+  const created = await send({coupon_percent: 12}, {subtotal: 1219400, discount: 146328, total: 1073072});
+  assert.equal(created.status, 201);
+  const order = (await call('GET', 'gestion/orders?status=pending', {auth: true})).body.orders[0];
+  assert.deepEqual(order.plan, {months: 3, start: '2026-12-20', ticket_id: null, coupon_percent: 12, notes: ''});
+  assert.deepEqual(order.quoted, {subtotal: 1219400, discount: 146328, total: 1073072, currency: 'COP', total_usd: 365});
+  assert.equal(order.schema, 'hc-orden-plan');
+  assert.equal(order.version, 1);
+
+  // El navegador no decide el descuento: el servidor lo recalcula con el porcentaje.
+  assert.equal((await send({coupon_percent: 12}, {subtotal: 1219400, discount: 500000, total: 719400})).body.code, 'menu_changed');
+  for (const percent of [0, 101, -1, 12.5, '12', true]) {
+    assert.match((await send({coupon_percent: percent}, {subtotal: 1219400, discount: 0, total: 1219400})).body.error, /entre 1 y 100/, String(percent));
+  }
+  const both = await send({coupon_percent: 12, ticket_id: 'trimestre10'}, {subtotal: 1219400, discount: 146328, total: 1073072});
+  assert.equal(both.status, 400);
+  assert.match(both.body.error, /no los dos/);
 });
 
 test('una valoración sola y un servicio sin tarjeta propia se envían con su ref de Gestión', async () => {

@@ -7,10 +7,11 @@ Diseño completo: [`docs/plans/2026-12-15-bowl-web-ordenes.md`](docs/plans/2026-
 ## Cómo se usa
 
 1. **Entrar:** clave común del equipo y tu nombre. El nombre queda en cada plan que envíes.
-2. **Armar el bowl:** elige en las pestañas **Bases**, **Acompañamientos** y **Valoración**. Los precios salen del menú publicado por Gestión. Un plan necesita al menos una base; la valoración también se puede enviar sola.
-3. **Ver reporte de pago:** en «Datos para el ingreso» eliges el coach de cada servicio y llenas celular, apellido, inicio sugerido y una nota para Gestión. Estos datos **no** salen en el PDF.
-4. **Enviar a Gestión y descargar PDF:** la orden queda guardada con un código `HC-XXXXXX` y se descarga el PDF para la persona. El código aparece en las instrucciones de pago para que lo mencione al enviar el comprobante. Si pulsas de nuevo sin cambiar nada, no se crea otra orden.
-5. **Mis envíos:** tus planes de los últimos 30 días y su estado: Enviado, Recibido en Gestión, Ingresado, Descartado o Retirado. Mientras Gestión no lo ingrese, puedes retirarlo.
+2. **Armar el bowl:** elige en las pestañas **Bases**, **Acompañamientos** y **Valoración**. Los precios salen del menú publicado por Gestión y cada uno se muestra en pesos y en dólares. Un plan necesita al menos una base; la valoración también se puede enviar sola.
+3. **Descuento (opcional):** aplica un ticket del menú o el **cupón personalizado**, en el que tú escribes el porcentaje (de 1 a 100). El cupón vale con cualquier duración. Solo se usa uno a la vez.
+4. **Ver reporte de pago:** en «Datos para el ingreso» eliges el coach de cada servicio y llenas celular, apellido, inicio sugerido y una nota para Gestión. Estos datos **no** salen en el PDF.
+5. **Enviar a Gestión y descargar PDF:** la orden queda guardada con un código `HC-XXXXXX` y se descarga el PDF para la persona. El código aparece en las instrucciones de pago para que lo mencione al enviar el comprobante. Si pulsas de nuevo sin cambiar nada, no se crea otra orden.
+6. **Mis envíos:** tus planes de los últimos 30 días y su estado: Enviado, Recibido en Gestión, Ingresado, Descartado o Retirado. Mientras Gestión no lo ingrese, puedes retirarlo.
 
 «Solo descargar PDF» genera una cotización sin enviarla y sin código.
 
@@ -46,6 +47,8 @@ Para cambiar la clave común: `npm run secrets`, reemplaza `BOWL_PASSWORD_HASH` 
 | `GET /api/gestion/orders?status=pending` | token de Gestión | Traer órdenes (también `received`) |
 | `POST /api/gestion/orders/{id}/status` | token de Gestión | `received`, `ingested` (con `program_id`) o `discarded` (con `reason`) |
 
+La orden lleva en `plan` un `ticket_id` (ticket del menú) o un `coupon_percent` (cupón personalizado, entero de 1 a 100), nunca los dos. **Gestión aún no lee `coupon_percent`:** una orden con cupón llega sin ticket y con un total cotizado menor al del menú. Al revisarla, marca «Respetar lo cotizado» para ingresarla con ese valor.
+
 Cada vez que Gestión trae órdenes, la web también limpia: borra los datos personales de las órdenes cerradas hace más de 7 días y retira las pendientes con más de 60 días.
 
 ## Seguridad
@@ -68,6 +71,17 @@ npm run dev     # http://127.0.0.1:3000 · clave: healthcode-dev
 
 `npm run dev` no necesita Vercel ni Neon. Usa `scripts/menu-ejemplo.json`, con coaches ficticios, y guarda las órdenes en memoria. Para probar como si fueras Gestión, usa el token que imprime al arrancar.
 
+## Precios en dólares
+
+Todo precio sale en pesos y, al lado, en dólares: tarjetas, resumen, revisión, «Mis envíos» y PDF. Las reglas están en `public/core.mjs`:
+
+- **Tasa fija:** 1 USD = 3.000 COP (`COP_PER_USD`). Es un supuesto del bowl y no se muestra en ninguna parte.
+- **Valores cerrados:** el precio en dólares de cada servicio es su precio en pesos convertido y redondeado **hacia arriba** al siguiente múltiplo de 5 (`USD_STEP`). Por ejemplo, $ 149.900 → US$ 50 y $ 199.900 → US$ 70.
+- **Los totales se suman en dólares:** meses × precio en dólares de cada servicio, más los paquetes. Así el reporte cuadra línea por línea. Por eso el total en dólares no es el total en pesos dividido entre 3.000: puede quedar unos dólares por encima.
+- **Descuentos:** el porcentaje se aplica sobre el subtotal en dólares y se redondea **hacia abajo** al múltiplo de 5, para que el total siga siendo un valor cerrado y nunca baje por el redondeo. Un descuento pequeño puede quedar en US$ 0.
+
+Gestión sigue trabajando solo en pesos. La orden guarda el total en dólares que vio la persona (`quoted.total_usd`) como referencia.
+
 ## Catálogo de presentación
 
 `public/ingredientes.json` define nombres, descripciones, colores, íconos, bowls predeterminados y la llave Bre-B. **Los precios de este archivo se ignoran:** cada ingrediente u opción se enlaza a un servicio de Gestión mediante `ref`, y el precio sale del menú publicado. Si un `ref` no está en el menú, esa opción no se muestra.
@@ -82,7 +96,7 @@ npm run dev     # http://127.0.0.1:3000 · clave: healthcode-dev
 | `color` · `icon` | Presentación. Íconos: `dumbbell`, `leaf`, `heart`, `headset`, `coach`, `moon`, `chart`, `calendar`, `clipboard`, `sparkles`. |
 | `multiple` | `true` para elegir varias opciones a la vez (cápsulas). |
 | `presets` | Bowls predeterminados. |
-| `discounts` | Textos de los tickets. El valor y la duración salen del menú. |
+| `discounts` | Textos de los tickets. El valor y la duración salen del menú. El cupón personalizado no se configura aquí: siempre está disponible. |
 
 ## Archivos
 

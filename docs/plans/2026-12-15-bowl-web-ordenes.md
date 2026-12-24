@@ -1,6 +1,6 @@
 # Bowl web con órdenes para Gestión
 
-Fecha: 2026-12-15 · Estado: implementado en el bowl web y en Gestión. Actualizado el 2026-12-21 (valoración, servicios sin tarjeta y ajustes al revisar; ver las notas al final).
+Fecha: 2026-12-15 · Estado: implementado en el bowl web y en Gestión. Actualizado el 2026-12-21 (valoración, servicios sin tarjeta y ajustes al revisar) y el 2026-12-24 (precios en dólares y cupón personalizado; ver las notas al final).
 
 ## Objetivo
 
@@ -116,8 +116,9 @@ Los dos contratos llevan `schema` y `version`. Si una de las dos apps recibe una
 - `items[].coach_id`: obligatorio si el ítem tiene `requires_coach`. Si no, puede ser `null`.
 - `plan.start` es opcional. Si falta, Gestión sugiere hoy. Siempre se puede editar antes de ingresar.
 - `plan.months`: 1, 2, 3 o 6.
-- `plan.ticket_id`: un id de `tickets` o `null`. Quien arma el bowl no puede dar descuentos manuales; si hace falta uno, lo pones tú en Gestión.
-- `quoted`: lo que se le mostró al cliente en el PDF.
+- `plan.ticket_id`: un id de `tickets` o `null`.
+- `plan.coupon_percent` *(desde el 2026-12-24)*: porcentaje del cupón personalizado (entero de 1 a 100) o `null`. Si viene, `ticket_id` es `null`.
+- `quoted`: lo que se le mostró al cliente en el PDF. Desde el 2026-12-24 incluye `total_usd`, el total en dólares del PDF.
 
 **Estados de una orden:**
 
@@ -304,3 +305,11 @@ Pruebas mínimas:
 - **Orden de despliegue.** Primero el bowl y después «Publicar menú» desde la Gestión nueva. Un bowl anterior rechaza el menú con valoraciones con el mensaje «category debe ser base o topping» y conserva el menú vigente.
 - La lista de ingredientes tiene scroll propio. Cuando quedan tarjetas debajo, un botón lo avisa («Hay N ingredientes más abajo») y baja la lista.
 - La sesión se valida con el mismo reloj con el que se crea (`now` de `handle`). En producción no cambia nada; las pruebas, que fijan la fecha, dejaron de fallar al día siguiente de escribirse.
+
+## Notas de implementación (2026-12-24)
+
+- **Precios en dólares.** Todo precio se muestra en pesos y en dólares, en la página y en el PDF. La tasa es fija (1 USD = 3.000 COP) y no se muestra. El precio en dólares de cada servicio se redondea hacia arriba al siguiente múltiplo de 5. Los totales en dólares se suman desde esos precios (meses × precio), no convirtiendo el total en pesos, para que el reporte cuadre. El descuento en dólares se redondea hacia abajo al múltiplo de 5. Todo está en `core.mjs` (`COP_PER_USD`, `USD_STEP`, `toUSD` y `plan.usd`).
+- **Cupón personalizado.** Cambia la decisión inicial de que el bowl no daba descuentos manuales: además de los tickets del menú, quien arma el bowl puede aplicar un cupón con el porcentaje que escriba (entero de 1 a 100), con cualquier duración. Reemplaza al ticket; no se acumulan. El servidor valida el porcentaje y recalcula el descuento, igual que con un ticket.
+- **Contrato.** La orden sigue en `hc-orden-plan` v1, con dos campos nuevos que una Gestión anterior ignora: `plan.coupon_percent` y `quoted.total_usd`. Gestión trabaja solo en pesos.
+- **Pendiente en Gestión.** Gestión aún no lee `coupon_percent`. Una orden con cupón llega con `ticket_id: null` y un `quoted.total` menor al del menú, así que se ve como «Se le cotizó $X; el menú actual da $Y». Para ingresarla con el valor cotizado hay que marcar «Respetar lo cotizado». Lo natural es que Gestión aplique el porcentaje directamente: `quote()` ya acepta `{'kind': 'percent', 'value': n}` y redondea igual que el bowl.
+- **PDF.** La caja de totales tiene dos columnas (pesos y dólares) y una línea más para el total en dólares. Para que un plan típico siga en una página, se redujeron unos milímetros los márgenes entre cajas.
