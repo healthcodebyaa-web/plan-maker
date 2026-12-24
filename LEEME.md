@@ -47,7 +47,7 @@ Para cambiar la clave común: `npm run secrets`, reemplaza `BOWL_PASSWORD_HASH` 
 | `GET /api/gestion/orders?status=pending` | token de Gestión | Traer órdenes (también `received`) |
 | `POST /api/gestion/orders/{id}/status` | token de Gestión | `received`, `ingested` (con `program_id`) o `discarded` (con `reason`) |
 
-La orden lleva en `plan` un `ticket_id` (ticket del menú) o un `coupon_percent` (cupón personalizado, entero de 1 a 100), nunca los dos. **Gestión aún no lee `coupon_percent`:** una orden con cupón llega sin ticket y con un total cotizado menor al del menú. Al revisarla, marca «Respetar lo cotizado» para ingresarla con ese valor.
+La orden lleva en `plan` un `ticket_id` (ticket del menú) o un `coupon_percent` (cupón personalizado, entero de 1 a 100), nunca los dos. Gestión aplica el cupón al traer la orden: calcula el porcentaje sobre los servicios con los que se ingresa el plan y lo guarda como un descuento de una sola vez, que no continúa en las cuentas de cobro mensuales. Necesita la versión de Gestión del 24 de diciembre de 2026 o posterior; una versión anterior ignora el cupón y obliga a marcar «Respetar lo cotizado».
 
 Cada vez que Gestión trae órdenes, la web también limpia: borra los datos personales de las órdenes cerradas hace más de 7 días y retira las pendientes con más de 60 días.
 
